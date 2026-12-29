@@ -1,7 +1,7 @@
 """Trains the page's assistant and writes assets/ask/model.dat. Run: python3 tools/train_ask.py
 Text -> hashed words, word pairs and letter chunks -> 64 hidden units -> one score per topic.
 assets/js/ask.js repeats features() exactly; tests/ask.test.mjs checks that the two agree."""
-import gzip, json, os, random, re, struct
+import json, os, random, re, struct
 import numpy as np
 from sklearn.neural_network import MLPClassifier
 from ask_questions import NAMES, QUESTIONS, TEMPLATES
@@ -10,12 +10,14 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); DIM, HIDD
 topics = list(json.load(open(ROOT + '/assets/ask/topics.json'))); rnd = random.Random(5)
 STOP = set('a an the is are was were do does did you your youre of to in on for with and or it its that this have has had i me my can could would be at any how what where who when which why know used use worked work tell about kind much some so there been ever done get got make made built build they their as if up out when we us then than not just really like want need see show give good thing things stuff'.split())
 
+SHORT = dict(u='you', ur='your', r='are', y='why', pls='please', plz='please', abt='about', wat='what', wut='what', whats='what', hows='how', wheres='where', whos='who', proj='project')
+
 def fnv(s):
     h = 2166136261
     for c in s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
     return h
 def features(text):
-    words = re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['’]", '', text.lower())).split(); v = np.zeros(DIM)
+    words = [SHORT.get(w, w) for w in re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['’]", '', text.lower())).split()]; v = np.zeros(DIM)
     def add(s, w): v[fnv(s) % DIM] += w
     for i, w in enumerate(words):
         k = .22 if w in STOP else 1
@@ -28,6 +30,8 @@ def features(text):
     return v / (np.linalg.norm(v) or 1)
 
 base = [(q, t) for t, qs in QUESTIONS.items() for q in qs.split('|')] + [(f.format(n), t) for t, ns in NAMES.items() for n in ns for f in TEMPLATES]
+# the page's own suggestions must always work
+page = open(ROOT + '/assets/js/main.js').read(); page = page[page.index('const ASKS = {'):]; base += [(q, k) for k, q in re.findall(r"(\w+): '([^']*)'", page[:page.index('};')]) for _ in range(3)] + [("What’s your best project?", 'best'), ('How do you make AI reliable?', 'aiwork'), ('Where did you study?', 'education'), ('How do you keep AI honest?', 'aiwork')] * 3
 held = {re.sub(r'\W+', ' ', q.lower()).strip() for part in (TEST, FINAL) for qs in part.values() for q in qs}; base = [(q, t) for q, t in base if re.sub(r'\W+', ' ', q.lower()).strip() not in held]
 ASK = ['do you know {}', 'have you used {}', 'have you worked with {}', 'experience with {}', 'are you good at {}', 'how good are you at {}', 'do you support {}', 'what did you do with {}', 'have you written {}', 'have you built {}', 'where can i read about {}', 'can you do {}', 'got any {}', 'your {}', 'is {} something you do', 'how much {} do you have', 'what is your {}']
 LEAD = ['', '', '', 'so ', 'hey, ', 'can you tell me ', 'i want to know ', 'please ', 'do you have any experience with ', 'what about ', 'have you ever done ', 'any ']
@@ -58,7 +62,7 @@ def score(name, part):
             if g != t: print(f'   {q!r}: {g} {p.max():.0%}, should be {t}')
     print(f'{name}: {good}/{n} right; confident on {sure}, of which {sure_good} right'); return [int(v) for v in (good, n, sure_good, sure)]
 score('seen while tuning', TEST); final = score('final, never tuned on', FINAL)
-samples = {q: [topics[run(q).argmax()], round(float(run(q).max()), 4)] for q in ("what's your GPA?", 'have you used Elasticsearch', 'do you snowboard', 'how do I bake bread')}
-meta = json.dumps(dict(dim=DIM, hidden=HIDDEN, topics=topics, s1=float(s1), s2=float(s2), stop=sorted(STOP), score=final, samples=samples, asked=len(base), exam=[[round(float(run(q).max()), 3), int(topics[run(q).argmax()] == t)] for t, qs in FINAL.items() for q in qs])).encode(); meta += b' ' * (-len(meta) % 4)
-open(ROOT + '/assets/ask/model.dat', 'wb').write(gzip.compress(struct.pack('<I', len(meta)) + meta + b1.astype('<f4').tobytes() + b2.astype('<f4').tobytes() + q1.tobytes() + q2.tobytes(), 9, mtime=0))
+samples = {q: [topics[run(q).argmax()], round(float(run(q).max()), 4)] for q in ("what's your GPA?", 'have you used Elasticsearch', 'do you snowboard', 'what project did u work on', 'how do I bake bread')}
+meta = json.dumps(dict(dim=DIM, hidden=HIDDEN, topics=topics, s1=float(s1), s2=float(s2), stop=sorted(STOP), short=SHORT, score=final, samples=samples, asked=len(base), exam=[[round(float(run(q).max()), 3), int(topics[run(q).argmax()] == t)] for t, qs in FINAL.items() for q in qs])).encode(); meta += b' ' * (-len(meta) % 4)
+open(ROOT + '/assets/ask/model.dat', 'wb').write(struct.pack('<I', len(meta)) + meta + b1.astype('<f4').tobytes() + b2.astype('<f4').tobytes() + q1.tobytes() + q2.tobytes())
 print('KB', os.path.getsize(ROOT + '/assets/ask/model.dat') // 1024)

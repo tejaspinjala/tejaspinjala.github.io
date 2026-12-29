@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { readModel } from '../assets/js/ask.js';
 
-const at = (p) => new URL(`../${p}`, import.meta.url), raw = gunzipSync(readFileSync(at('assets/ask/model.dat')));
+const at = (p) => new URL(`../${p}`, import.meta.url), raw = readFileSync(at('assets/ask/model.dat'));
 const { rank, look, meta } = readModel(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), says = JSON.parse(readFileSync(at('assets/ask/topics.json')));
 
 test('the browser gives the same answers as the trainer', () => {
@@ -23,3 +22,7 @@ test('the opened-up view agrees with the answer', () => {
   assert.deepEqual(look('').words, []);
 });
 test('the exam shown on the page is the held-out score', () => { const [right, total] = meta.score; assert.equal(meta.exam.length, total); assert.equal(meta.exam.filter(([, ok]) => ok).length, right); });
+test('every question the page suggests gets its own answer', () => {
+  const js = readFileSync(at('assets/js/main.js'), 'utf8'), from = js.indexOf('const ASKS = {'), asks = [...js.slice(from, js.indexOf('};', from)).matchAll(/(\w+): '([^']*)'/g)];
+  assert.ok(asks.length > 30); for (const [, topic, q] of asks) { const [best] = rank(q); assert.ok(best.topic === topic && best.sure >= 0.4, `${q} → ${best.topic} ${best.sure}`); }
+});

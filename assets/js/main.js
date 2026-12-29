@@ -69,13 +69,13 @@ for (const links of [$$('#menu a'), $$('.jump a')]) {
 const ask = $('#ask'), log = $('#log'), next = $('#next'); let brain, from;
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
 const chips = (list) => next.replaceChildren(...list.map((q) => { const b = el('button', '', q); b.type = 'button'; b.dataset.q = q; return b; }));
-const ASKS = { best: 'Best project?', signapay: 'What’s SNAP?', who: 'Who are you?', robocrash: 'The robot game?', closeline: 'What’s Closeline?', aiwork: 'How do you keep AI honest?', search: 'Built search?', security: 'Handled payments data?', education: 'Where’d you study?', backend: 'Backend?', tulaauth: 'What’s Tula Auth?', guildhall: 'What’s Guildhall?', devops: 'Cloud and deploys?', kklogics: 'The internship?', thisai: 'How do you work?', thissite: 'How’d you make this page?', threed: 'Do you do 3D?', vr: 'The VR study?', cider: 'The Quest 3 research?', healthml: 'Health data?', sentiment: 'Live chat project?', mushrooms: 'Mushrooms?', mirrormorph: 'MirrorMorph?', club: 'The AI club?', frontend: 'Frontend?', blackout: 'The card game?', contact: 'How do I reach you?', resume: 'Résumé?', available: 'Open to a chat?', experience: 'Work history?', location: 'Where are you?', hobbies: 'Outside work?' };
+const ASKS = { best: 'Best project?', projects: 'All your projects?', signapay: 'What’s SNAP?', who: 'Who are you?', robocrash: 'The robot game?', closeline: 'What’s Closeline?', aiwork: 'How do you keep AI honest?', search: 'Built search?', security: 'Handled payments data?', education: 'Where’d you study?', backend: 'Backend?', tulaauth: 'What’s Tula Auth?', guildhall: 'What’s Guildhall?', devops: 'Cloud and deploys?', kklogics: 'The internship?', thisai: 'How do you work?', thissite: 'How’d you make this page?', threed: 'Do you do 3D?', vr: 'The VR study?', cider: 'The Quest 3 research?', healthml: 'Health data?', sentiment: 'Live chat project?', mushrooms: 'Mushrooms?', mirrormorph: 'MirrorMorph?', club: 'The AI club?', frontend: 'Frontend?', blackout: 'The card game?', contact: 'How do I reach you?', resume: 'Résumé?', available: 'Open to a chat?', experience: 'Work history?', location: 'Where are you?', hobbies: 'Outside work?' };
 function openAsk(focus) { if (ask.hidden) { from = document.activeElement; ask.hidden = false; if (!log.children.length) { log.append(el('div', 'a', 'Ask about my work, projects, research or background. I’ll show where each answer comes from and how sure I am.')); chips(['Best project?', 'How do you keep AI honest?', 'Where’d you study?']); } } if (focus) ask.querySelector('input').focus({ preventScroll: true }); }
 function closeAsk() { ask.hidden = true; from?.focus?.({ preventScroll: true }); }
 async function answer(q) {
   q = q.trim(); if (!q) return;
   openAsk(false); log.append(el('div', 'q', q)); const box = el('div', 'a', '…'); log.append(box); log.scrollTop = log.scrollHeight; scene?.scan();
-  try { brain ??= await loadAssistant(); } catch { box.textContent = 'I couldn’t load just now. Email me instead: tejas.pinjala@gmail.com'; return; }
+  try { brain ??= await loadAssistant(); } catch { box.textContent = 'I can’t load right now. Check your connection and ask again, or email me: tejas.pinjala@gmail.com'; return; }
   const [a, b, c] = brain.rank(q), unsure = a.sure < 0.4, { say, from: source, to, next: more } = brain.says[a.topic];
   const text = unsure ? 'I’m not sure what you mean. Did you want one of these?' : say, words = text.split(' ');
   if (reduced) box.textContent = text; else { box.textContent = ''; box.ariaBusy = 'true'; for (let i = 0; i < words.length; i++) { box.append((i ? ' ' : '') + words[i]); log.scrollTop = log.scrollHeight; await new Promise((r) => setTimeout(r, 22)); } box.ariaBusy = 'false'; }
@@ -142,6 +142,7 @@ const reading = new Set(), middle = new IntersectionObserver((list) => { list.fo
 $$('.block').forEach((b) => middle.observe(b));
 
 setPaused(paused); place();
+addEventListener('load', () => setTimeout(() => { loadAssistant().then((b) => { brain ??= b; }).catch(() => {}); }, 1500)); // ready before anyone asks
 try {
   await document.fonts.load('850 100px Archivo').catch(() => {});
   const { createScene } = await import('./scene.js');
