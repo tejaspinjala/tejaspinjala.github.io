@@ -156,7 +156,7 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
   .bar nav.open { visibility: visible; opacity: 1; } .bar nav a { place-items: center start; height: 50px; padding: 0; font-size: 1.15rem; border-top: 1px solid var(--rule); } .bar nav a:first-child { border: 0; }
   .bar:has(nav.open) { background: var(--paper); } .tools-bar { margin-right: -0.75rem; }
 }
-@media (max-width: 1100px) { .tula { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1320px) { .tula { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   :root { font-size: 16.5px; }
   h1 { margin-top: 4.2rem; font-size: min(16.9vw, 15vh); text-align: left; } h1 span { display: block; width: fit-content; }
