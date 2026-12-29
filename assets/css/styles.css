@@ -59,15 +59,17 @@ h1 { margin-top: clamp(5.5rem, 17vh, 11rem); font-size: min(9.3vw, 30vh); font-w
 .ask-bar input { flex: 1; min-width: 0; height: 46px; padding: 0 0.8rem; border: 0; outline: 0; background: none; }
 .ask-bar input::placeholder { color: #565c6a; opacity: 1; }
 .tries { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: 0.5rem; font-size: 0.97rem; }
+.lede > .links { display: flex; flex-wrap: wrap; gap: 0 clamp(0.8rem, 4vw, 1.4rem); margin: 0.5rem 0 0; font-size: 1.02rem; letter-spacing: 0; } .links a { padding: 0.65rem 0; font-weight: 560; } .links a:hover { color: #fff; text-decoration-thickness: 2px; }
+.lead.small { font-size: clamp(1.2rem, 2vw, 1.6rem); }
 .tries button { min-height: 44px; padding: 0; border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; background: none; }
 
 /* the gaps where the scenes play */
-.ride { height: 430lvh; } .hero + .ride { height: 300lvh; } .ride.last { height: 230lvh; }
+.ride { height: 230lvh; } .hero + .ride { height: 60lvh; } .ride.last { height: 150lvh; }
 
 /* pages */
-.page { position: relative; padding: 28vh 0 30vh; }
+.page { position: relative; padding: 18vh 0 22vh; }
 .block { max-width: 78rem; margin: 0 auto; padding: 0 var(--edge); }
-.block + .block { padding-top: clamp(7rem, 15vw, 13rem); scroll-margin-top: calc(5.5rem - clamp(7rem, 15vw, 13rem)); }
+.block + .block { padding-top: clamp(5rem, 10vw, 8.5rem); scroll-margin-top: calc(5.5rem - clamp(5rem, 10vw, 8.5rem)); }
 .block > h2 { margin-bottom: clamp(2rem, 4vw, 3.4rem); }
 .item { display: grid; grid-template-columns: minmax(12rem, 1fr) 2.6fr; gap: 1rem clamp(1.5rem, 5vw, 5rem); padding: clamp(1.8rem, 3.5vw, 3rem) 0; border-top: 1px solid var(--rule); }
 .item > header p, .meta { margin-top: 0.4rem; font-size: 0.97rem; line-height: 1.5; color: var(--soft); }
@@ -121,7 +123,7 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
 
 /* looking inside the network */
 .probe { max-width: 34rem; margin: 1.2rem 0 0.4rem; }
-#net { display: block; width: 100%; height: 27rem; }
+#net { display: block; width: 100%; height: 30rem; margin: 1rem 0; cursor: crosshair; } #net-says { max-width: 46rem; min-height: 4em; }
 
 .about { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(1.5rem, 5vw, 5rem); align-items: end; } .about .media img { aspect-ratio: 4/5; }
 
@@ -151,18 +153,19 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
 }
 @media (max-width: 760px) {
   :root { font-size: 16.5px; }
-  h1 { margin-top: clamp(4.8rem, 11vh, 7rem); font-size: min(16.9vw, 15vh); text-align: left; } h1 span { display: block; width: fit-content; }
+  h1 { margin-top: 4.2rem; font-size: min(16.9vw, 15vh); text-align: left; } h1 span { display: block; width: fit-content; }
   .hero::before { inset: 0 0 -25svh; background: linear-gradient(0deg in oklch, oklch(0.2 0.06 266 / 0), oklch(0.2 0.06 266 / 0.8) 20%, oklch(0.21 0.06 266 / 0.74) 46%, oklch(0.25 0.06 266 / 0) 64%); }
-  .ride { height: 350lvh; } .hero + .ride { height: 240lvh; } .ride.last { height: 190lvh; } .impact section { grid-template-columns: 1fr; }
+  .ride { height: 200lvh; } .ride.last { height: 135lvh; } .impact section { grid-template-columns: 1fr; }
+  #net { height: 27rem; }
   .item, .about, .under, .facts { grid-template-columns: minmax(0, 1fr); } .under { justify-items: start; } .w7, .w5, .w6, .w4, .w8, .wide > .shots, .wide > .text { grid-column: span 12; } .wide { row-gap: 1.2rem; }
   .trio { grid-template-columns: 1fr; } .trio .media:last-child video { height: auto; aspect-ratio: 720/600; } .stage { height: 23rem; }
   .index thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .index tr { display: grid; grid-template-columns: 1fr auto; padding: 0.7rem 0; border-top: 1px solid var(--rule); } .index tbody :is(td, th) { padding: 0; border: 0; } .index td:nth-child(1) { grid-area: 1/1; font-size: 0.92rem; } .index tbody th { grid-area: 2/1; } .index td:nth-child(3) { grid-area: 3/1; color: var(--soft); } .index td:last-child { grid-area: 1/2/4/3; align-self: center; padding-left: 1rem; } .index a { padding: 0.8rem 0; }
   .end { flex-direction: column; align-items: flex-start; justify-content: flex-end; } .qr { display: none; } /* they are already holding the phone */
   .ask { right: 0; bottom: 0; width: 100%; max-height: 72dvh; padding-bottom: max(14px, env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
 }
-@media (max-height: 500px) { .hero { min-height: 0; padding-bottom: 0.9rem; } h1 { margin-top: 4.2rem; font-size: 8.4vw; } h1 span { display: inline; } .lede > p + p, .hero .tries { display: none; } .lede .ask-bar { margin-top: 0.6rem; } .jump { position: static; } }
+@media (max-height: 500px) { .hero { min-height: 0; padding-bottom: 0.9rem; } h1 { margin-top: 4.2rem; font-size: 8.4vw; } h1 span { display: inline; } .lede > p + p, .hero .links { display: none; } .lede .ask-bar { margin-top: 0.6rem; } .jump { position: static; } }
 .flat .ride { display: none; } /* no 3D, so no empty scenery */
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { transition: none !important; animation: none !important; } .hero + .ride, .ride, .ride.last { height: 120lvh; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { transition: none !important; animation: none !important; } .ride, .ride.last { height: 120lvh; } }
 
 /* tap a screenshot to read it */
 dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; color: var(--ink); background: var(--paper); }

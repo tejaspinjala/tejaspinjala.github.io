@@ -27,11 +27,9 @@ const DAY = [
 /* ---------- camera: metres behind, above and beside the rider; aim = metres ahead, tilt = metres above the snow there; yaw = swing round the rider, to face the light ---------- */
 const SHOTS = [
   { p: 0, back: 5.6, up: 1.25, side: 1.3, aim: 60, tilt: 2.7, fov: 31, out: 1 },
+  { p: 0.012, back: 6.4, up: 1.6, side: 1.4, aim: 60, tilt: -1.5, fov: 36, out: 0.8 },
+  { p: 0.035, back: 9, up: 2.6, side: 1.8, aim: 40, tilt: 0.5, fov: 42, out: 0.3 },
   { p: 0.07, back: 13, up: 4.5, side: 2, aim: 60, tilt: 7, fov: 46 },
-  { p: 0.15, back: 10, up: 1.7, side: -5, aim: 14, tilt: 1.4, fov: 44 },
-  { p: 0.195, back: 11, up: 2, side: -5.5, aim: 14, tilt: 1.4, fov: 44 },
-  { p: 0.22, back: 15, up: 3, side: -6, aim: 30, tilt: 3, fov: 46 },
-  { p: 0.4, back: 17, up: 5, side: 7, aim: 34, tilt: 2, fov: 46 },
   { p: 0.49, back: 13, up: 1.8, side: 6, aim: 14, tilt: 2, fov: 44 },
   { p: 0.55, back: 9, up: 1.4, side: 4.5, aim: 10, tilt: 1.2, fov: 44 },
   { p: 0.78, back: 18, up: 5, side: 5, aim: 40, tilt: 3, fov: 46 },
@@ -315,11 +313,11 @@ export async function createScene(canvas, { reduced, drawName }) {
   const up = V(0, 1, 0), empty = new THREE.Scene(), eye = V(), aim = V(), ptr = { x: 0, y: 0 }, look = { x: 0, y: 0 };
 
   // The whole page is one number, j. Each whole step is a gap between two sections:
-  // 0-1 folded arms, onto the board, first flip · 1-2 second flip: catch the bat, hit the ball · 2-3 the ball becomes a plate, then the lift · 3-4 the plate becomes the moon.
+  // 0-1 folded arms, onto the board and away · 1-2 the flip: catch the bat, hit the ball · 2-3 the ball becomes a plate, then the lift · 3-4 the plate becomes the moon.
   const LEATHER = [0.36, 0.018, 0.024], MOON = [1.5, 1.7, 2.3], burst = (k, a, b, c) => smooth((k - a) / (b - a)) * (1 - smooth((k - b) / (c - b)));
   const { at: LIP, len: LEN } = JUMPS[1], IMPACT = LIP + LEN * HIT, SMACK = 0.6, down = (m) => (m - 4) / RIDE;
   function stage(v) {
-    if (v < 1) { const late = w < h ? 0.2 : 0; return { hop: clamp((v - 0.02 - late) / 0.26), p: 0.215 * clamp((v - 0.26 - late) / (0.6 - late)) ** 1.35 }; } // on a phone, wait for the words to clear
+    if (v < 1) return { hop: clamp((v - 0.02) / 0.6), p: 0.075 * clamp((v - 0.55) / 0.45) ** 1.5 };
     const k = v % 1, i = Math.min(3, Math.floor(v));
     if (v >= 4) return { p: 1, moon: 0 };
     if (i === 1) return { act: k, p: down(k < 0.14 ? lerp(LIP - 50, LIP, k / 0.14) : k < SMACK ? lerp(LIP, IMPACT, (k - 0.14) / (SMACK - 0.14)) : IMPACT + 9 * smooth((k - SMACK) / 0.4)) };
@@ -341,7 +339,8 @@ export async function createScene(canvas, { reduced, drawName }) {
   const meet = () => { if (!smack) { const l = lean; lean = 0; seat(IMPACT); rider.pose({ t: 0, speed: 0.5, lean: 0, crouch: 0.6, look, jump: HIT }); smack = rider.sweet(); lean = l; } return smack; };
 
   function paint(dt) {
-    j = !dt || Math.abs(to - j) > 0.7 ? to : j + (to - j) * (1 - Math.exp(-dt * 6)); const now = stage(j);
+    const gap = to - j, pace = Math.min(j, to) < 1 ? 0.62 * dt : 9; j = !dt || (Math.abs(gap) > 0.7 && to >= 1) ? to : j + clamp(gap * (1 - Math.exp(-dt * 6)), -pace * 2, pace); // one hard flick still shows the hop at a watchable speed
+    const now = stage(j);
     if (now.set) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; others(); const s = sets[now.set]; if (s) { s.update(now.t, w, h, reduced ? 0 : t); post.render(s.scene, s.cam, { toSun: up, power: 0, speed: 0, subject: s.subject, flood: now.flood, veil }); } else post.render(empty, cam, { toSun: up, power: 0, speed: 0, subject: eye, flood: [...(now.flood ?? LEATHER).slice(0, 3), 1], veil }); return; }
     const old = d, cut_ = Math.abs(now.p - p) > 0.08; p = now.p; d = 4 + p * RIDE; if (cut_ && dt) { speed = 0; lean = 0; }
     speed += (clamp(cut_ ? 0 : Math.abs(d - old) / Math.max(dt, 0.008) / 45) - speed) * (dt ? 1 - Math.exp(-dt * 6) : 1);
@@ -366,7 +365,7 @@ export async function createScene(canvas, { reduced, drawName }) {
     const yaw = s('yaw') * (1 - portrait * 0.4), swing_ = ([x, y, z]) => { const a = x - q[0], b = z - q[2], c = Math.cos(yaw), n = Math.sin(yaw); return [q[0] + a * c + b * n, y, q[2] - a * n + b * c]; };
     const c = swing_(mix(run.point(d - s('back')), -s('back'))), g = swing_(mix(run.point(d + s('aim')), s('aim'))), side = s('side') * (1 - portrait * 0.9), dir = Math.atan2(g[0] - q[0], g[2] - q[2]);
     eye.set(c[0] + Math.cos(dir) * side, 0, c[2] - Math.sin(dir) * side); eye.y = Math.max(ground(eye.x, eye.z) + s('up'), y + s('up') * 0.8 + 0.4) + jump.y * 0.62;
-    aim.set(lerp(g[0], x, 0.35 * (1 - o)), lerp(ground(g[0], g[2]), y + jump.y * 0.95, lerp(0.7, 1, Math.max(o, Math.min(1, Math.abs(yaw) * 1.6)))) + s('tilt') - portrait * (o * 11 + 26 * smooth((p - 0.9) / 0.1)), lerp(g[2], z, 0.35));
+    aim.set(lerp(g[0], x, 0.35 * (1 - o)), lerp(ground(g[0], g[2]), y + jump.y * 0.95, lerp(0.7, 1, Math.max(o, Math.min(1, Math.abs(yaw) * 1.6)))) + s('tilt') - portrait * (o * 9.4 + 26 * smooth((p - 0.9) / 0.1)), lerp(g[2], z, 0.35));
     if (portrait) { // narrow screens: turn to keep the rider in frame
       const ax = aim.x - eye.x, az = aim.z - eye.z, far = Math.hypot(ax, az), now = Math.atan2(ax, az), want = Math.atan2(x - eye.x, z - eye.z), turn = now + Math.atan2(Math.sin(want - now), Math.cos(want - now)) * Math.min(0.9, portrait * 1.3) * (1 - o);
       aim.x = eye.x + Math.sin(turn) * far; aim.z = eye.z + Math.cos(turn) * far;

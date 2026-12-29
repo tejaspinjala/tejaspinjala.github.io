@@ -4,8 +4,8 @@ assets/js/ask.js repeats features() exactly; tests/ask.test.mjs checks that the 
 import json, os, random, re, struct
 import numpy as np
 from sklearn.neural_network import MLPClassifier
-from ask_questions import NAMES, QUESTIONS, TEMPLATES
-from ask_test import FINAL, TEST
+from ask_questions import NAMES, PAST, QUESTIONS, TEMPLATES
+from ask_test import FINAL
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); DIM, HIDDEN = 4096, 64
 topics = list(json.load(open(ROOT + '/assets/ask/topics.json'))); rnd = random.Random(5)
 STOP = set('a an the is are was were do does did you your youre of to in on for with and or it its that this have has had i me my can could would be at any how what where who when which why know used use worked work tell about kind much some so there been ever done get got make made built build they their as if up out when we us then than not just really like want need see show give good thing things stuff'.split())
@@ -29,10 +29,10 @@ def features(text):
                 for j in range(len(p) - n + 1): add(p[j:j + n], .45)
     return v / (np.linalg.norm(v) or 1)
 
-base = [(q, t) for t, qs in QUESTIONS.items() for q in qs.split('|')] + [(f.format(n), t) for t, ns in NAMES.items() for n in ns for f in TEMPLATES]
+base = [(q, t) for t, qs in QUESTIONS.items() for q in qs.split('|')] + [(q, t) for t, qs in PAST.items() for q in qs.split('|')] * 2 + [(f.format(n), t) for t, ns in NAMES.items() for n in ns for f in TEMPLATES]
 # the page's own suggestions must always work
 page = open(ROOT + '/assets/js/main.js').read(); page = page[page.index('const ASKS = {'):]; base += [(q, k) for k, q in re.findall(r"(\w+): '([^']*)'", page[:page.index('};')]) for _ in range(3)] + [("What’s your best project?", 'best'), ('How do you make AI reliable?', 'aiwork'), ('Where did you study?', 'education'), ('How do you keep AI honest?', 'aiwork')] * 3
-held = {re.sub(r'\W+', ' ', q.lower()).strip() for part in (TEST, FINAL) for qs in part.values() for q in qs}; base = [(q, t) for q, t in base if re.sub(r'\W+', ' ', q.lower()).strip() not in held]
+held = {re.sub(r'\W+', ' ', q.lower()).strip() for qs in FINAL.values() for q in qs}; base = [(q, t) for q, t in base if re.sub(r'\W+', ' ', q.lower()).strip() not in held]
 ASK = ['do you know {}', 'have you used {}', 'have you worked with {}', 'experience with {}', 'are you good at {}', 'how good are you at {}', 'do you support {}', 'what did you do with {}', 'have you written {}', 'have you built {}', 'where can i read about {}', 'can you do {}', 'got any {}', 'your {}', 'is {} something you do', 'how much {} do you have', 'what is your {}']
 LEAD = ['', '', '', 'so ', 'hey, ', 'can you tell me ', 'i want to know ', 'please ', 'do you have any experience with ', 'what about ', 'have you ever done ', 'any ']
 def vary(q):
@@ -61,7 +61,7 @@ def score(name, part):
             p = run(q); g = topics[p.argmax()]; n += 1; good += g == t; sure += p.max() >= .5; sure_good += p.max() >= .5 and g == t
             if g != t: print(f'   {q!r}: {g} {p.max():.0%}, should be {t}')
     print(f'{name}: {good}/{n} right; confident on {sure}, of which {sure_good} right'); return [int(v) for v in (good, n, sure_good, sure)]
-score('seen while tuning', TEST); final = score('final, never tuned on', FINAL)
+final = score('never trained on', FINAL)
 samples = {q: [topics[run(q).argmax()], round(float(run(q).max()), 4)] for q in ("what's your GPA?", 'have you used Elasticsearch', 'do you snowboard', 'what project did u work on', 'how do I bake bread')}
 meta = json.dumps(dict(dim=DIM, hidden=HIDDEN, topics=topics, s1=float(s1), s2=float(s2), stop=sorted(STOP), short=SHORT, score=final, samples=samples, asked=len(base))).encode(); meta += b' ' * (-len(meta) % 4)
 open(ROOT + '/assets/ask/model.dat', 'wb').write(struct.pack('<I', len(meta)) + meta + b1.astype('<f4').tobytes() + b2.astype('<f4').tobytes() + q1.tobytes() + q2.tobytes())

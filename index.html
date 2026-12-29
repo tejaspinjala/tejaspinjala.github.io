@@ -12,7 +12,8 @@
   <meta property="og:url" content="https://tejaspinjala.github.io/">
   <meta property="og:image" content="https://tejaspinjala.github.io/assets/img/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1428'/%3E%3Cpath d='M4 25 13 8l5 9 3-5 7 13Z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="assets/img/icon.png">
+  <link rel="apple-touch-icon" href="assets/img/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
@@ -41,9 +42,9 @@
       <h1><span>Tejas</span> <span>Pinjala</span></h1>
       <div class="lede">
         <p>I build AI you can trust with real work.</p>
-        <p>Software developer at SignaPay in Dallas, with a master’s in intelligent systems from UT Dallas.</p>
+        <p>Software developer at SignaPay in Dallas, where my AI saves dozens of hours of typing a day.</p>
         <form class="ask-bar" data-ask-form><input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ask me anything" aria-label="Ask me anything"><button class="btn" type="submit">Ask</button></form>
-        <div class="tries"><button type="button" data-q="What’s your best project?">Best project</button><button type="button" data-q="How do you make AI reliable?">How you make AI reliable</button><button type="button" data-q="Where did you study?">Where you studied</button></div>
+        <p class="links"><a href="#work">Work</a><a href="https://github.com/tejaspinjala">GitHub</a><a href="https://www.linkedin.com/in/tejaspinjala/">LinkedIn</a><a href="assets/pdf/Tejas-Pinjala-Resume.pdf">Résumé</a><a href="mailto:tejas.pinjala@gmail.com">Email</a></p>
       </div>
     </section>
 
@@ -53,15 +54,6 @@
       <section class="block" id="ai-up-close">
         <h2>AI</h2>
         <p class="lead">I’ve built <a href="#guildhall">teams of agents</a>, <a href="#signapay">pipelines that read documents</a>, <a href="#signapay">search that understands meaning</a>, <a href="#sylvie">a tutor you talk to</a>, <a href="#mirrormorph">image models</a> and <a href="#healthcare">prediction models</a>. You can even <a href="#look-inside">look inside one</a> here.</p>
-
-        <article class="item" id="look-inside" style="margin-top:clamp(4rem,9vw,7.5rem);grid-template-columns:minmax(0,1fr)">
-          <div>
-            <h3>Watch it think</h3>
-            <p class="prose" style="margin-top:.6rem">The assistant on this site is a small neural network in your browser. Type a question and see how it picks an answer.</p>
-            <div class="ask-bar probe"><input type="text" id="probe" maxlength="90" autocomplete="off" value="have you worked with payments data" aria-label="Question to look inside"></div>
-            <canvas id="net" role="img" aria-label="The network deciding"></canvas>
-          </div>
-        </article>
       </section>
 
       <section class="block" id="work">
@@ -82,6 +74,15 @@
           <header><h3>KK Logics</h3><p>Software developer intern<br>January 2023 to May 2024</p></header>
           <div class="prose"><p>I built inventory features, then the pipeline that tested and shipped them. Testing took half as long.</p></div>
         </article>
+      </section>
+
+      <section class="block" id="look-inside">
+        <h2>Watch it think</h2>
+        <p class="lead small">My assistant is a neural network I trained myself, and it runs entirely in your browser. Ask it something and follow the signal.</p>
+        <div class="ask-bar probe"><input type="text" id="probe" maxlength="90" autocomplete="off" value="have you built ai agents" aria-label="Question to look inside"></div>
+        <div class="tries" id="try"><button type="button">do you snowboard</button><button type="button">what is snap</button><button type="button">have you handled payments data</button></div>
+        <canvas id="net" role="img" aria-label="The network deciding"></canvas>
+        <p class="big" id="net-says" aria-live="polite">&nbsp;</p>
       </section>
     </div>
 
@@ -142,7 +143,6 @@
             <h4>Work Orders</h4><p class="meta">FastAPI, React, Docker</p><div class="prose"><p>Takes a repair from “it’s broken” to done, without skipping a step.</p><p><a href="https://github.com/tejaspinjala/work-order-management">Source</a></p></div></article>
           <article class="w6" id="sorting"><figure class="still"><div class="media"><video src="assets/media/bubble.mp4" width="1280" height="720" data-poster="assets/media/bubble.jpg" muted loop playsinline preload="none" aria-label="Animated bubble sort with the running line of code highlighted"></video></div></figure>
             <h4>Videos from code</h4><p class="meta">TypeScript, Remotion</p><div class="prose"><p>Explainer videos written as programs.</p><p><a href="https://github.com/tejaspinjala/videos">Source</a></p></div></article>
-          <article class="w8" id="starter"><h4 style="margin-top:0">Starter API</h4><p class="meta">FastAPI, Supabase, Docker</p><div class="prose"><p>The boring parts every new product needs, already done.</p><p><a href="https://github.com/tejaspinjala/starter-api-core">Source</a></p></div></article>
         </div>
       </section>
     </div>
@@ -162,8 +162,8 @@
         <article class="item" id="cider"><header><h3>CIDER on Quest 3</h3><p>Research assistant, UT Dallas<br>Summer 2024</p></header><div class="prose"><p>Redesign a real room together in mixed reality. I brought it to the Meta Quest 3 and made scanning a room 30% faster.</p></div></article>
         <article class="item" id="healthcare"><header><h3>Healthcare prediction</h3><p>Undergraduate researcher, UT Dallas<br>Fall 2022</p></header><div class="prose"><p>Models that make predictions from health data, right 92% of the time on average.</p></div></article>
         <article class="item" id="mirrormorph"><header><h3>MirrorMorph</h3><p>Team of five, 2024<br>GANs, Flask, React, AWS</p></header><div class="prose"><p>See a new nose before you commit. Paint over a photo and AI redraws it. We built on the open Barbershop model.</p><p><a href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs">Source and sample results</a></p></div></article>
-        <article class="item" id="sentiment"><header><h3>Reading a live chat’s mood</h3><p>Team of four, 2024<br>Kafka, Spark, TensorFlow</p></header><div class="prose"><p>Scores the mood of YouTube live comments as they arrive. The third try got it right.</p><figure class="chart"><figcaption>Test accuracy</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>Simple RNN</td><td><i style="--v:8.2"></i>8%</td></tr><tr><td>Two-layer RNN</td><td><i style="--v:24.3"></i>24%</td></tr><tr class="ours"><td>RNN with LSTM</td><td><i style="--v:82.2"></i>82%</td></tr></tbody></table></figure></div></article>
-        <article class="item" id="mushrooms"><header><h3>Telling mushrooms apart</h3><p>Solo, 2025<br>scikit-learn, TensorFlow</p></header><div class="prose"><p>Nine kinds, from a photo. The biggest network did worst.</p><figure class="chart"><figcaption>Validation accuracy, from a photo</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>EfficientNetV2S</td><td><i style="--v:31.5"></i>32%</td></tr><tr><td>My own CNN</td><td><i style="--v:40.6"></i>41%</td></tr><tr class="ours"><td>MobileNetV2</td><td><i style="--v:69"></i>69%</td></tr></tbody></table></figure></div></article>
+        <article class="item" id="sentiment"><header><h3>Reading a live chat’s mood</h3><p>Team of four, 2024<br>Kafka, Spark, TensorFlow</p></header><div class="prose"><p>Scores the mood of YouTube live comments as they arrive. It started out right 8% of the time and ended at 82%.</p></div></article>
+        <article class="item" id="mushrooms"><header><h3>Telling mushrooms apart</h3><p>Solo, 2025<br>scikit-learn, TensorFlow</p></header><div class="prose"><p>Nine kinds, from a photo, right 69% of the time. The biggest network did worst.</p></div></article>
       </section>
 
       <section class="block" id="education">
@@ -223,7 +223,7 @@
   </main>
 
   <aside class="ask" id="ask" role="dialog" aria-label="Ask me anything" hidden>
-    <header><img src="assets/img/avatar.webp" width="40" height="40" alt=""><p><b>Ask me anything</b><span>Answered by a small AI in your browser</span></p>
+    <header><img src="assets/img/avatar.webp" width="56" height="56" alt=""><p><b>Ask me anything</b><span>Answered by a small AI in your browser</span></p>
       <button type="button" id="ask-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
     <div class="log" id="log" aria-live="polite"></div>
     <div class="tries" id="next"></div>

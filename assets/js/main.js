@@ -100,27 +100,49 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (menu.classLis
 // Inside the network: loads when its section comes near.
 const net = $('#net'), probe = $('#probe');
 async function lab() {
-  try { brain ??= await loadAssistant(); } catch { $('#ai-up-close .lab').hidden = true; return; }
+  try { brain ??= await loadAssistant(); } catch { $('#look-inside').hidden = true; return; }
   const c = net.getContext('2d'), label = (t) => ({ thisai: 'This assistant', aiwork: 'Reliable AI', offtopic: 'Not about me', robocrash: 'RoboCrash', kklogics: 'KK Logics', tulaauth: 'Tula Auth', vr: 'VR study', mirrormorph: 'MirrorMorph', workorders: 'Work Orders', healthml: 'Health research', thissite: 'This website', threed: '3D', signapay: 'SignaPay', cider: 'CIDER', devops: 'Cloud', best: 'Best project', hello: 'Hello', who: 'Who I am' })[t] ?? t[0].toUpperCase() + t.slice(1);
-  let view, w, h, seen = false, t0 = 0;
-  const draw = (now) => {
-    const small = w < 620, L = small ? 84 : 150, R = small ? w - 112 : w - 230, mid = (L + R) / 2, N = view.hidden.length, cols = small ? 2 : 4, peak = Math.max(...view.hidden, 1e-6), grown = reduced ? 1 : clamp((now - t0) / 700);
-    const unit = (j) => [mid + ((j % cols) - (cols - 1) / 2) * (small ? 17 : 26), 16 + Math.floor(j / cols) * (h - 32) / (Math.ceil(N / cols) - 1)], word = (i) => 24 + (i + 0.5) * (h - 48) / Math.max(1, view.words.length), answer_ = (i) => 34 + i * (h - 68) / 4;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(255 122 100 / ${s * 0.6})` : `rgb(160 178 214 / ${s * 0.32})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
-      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(255 122 100)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
-    const pushMax = Math.max(1e-6, ...view.words.flatMap((v) => v.push.map(Math.abs))), pullMax = Math.max(1e-6, ...view.out.flatMap((o) => o.pull.map(Math.abs)));
-    view.words.forEach((v, i) => v.push.forEach((s, j) => { const [x, y] = unit(j); wire(L, word(i), x, y, s, pushMax, grown * 2); }));
-    view.out.forEach((o, i) => o.pull.forEach((s, j) => { const [x, y] = unit(j); wire(x, y, R, answer_(i), s * (i ? 0.7 : 1), pullMax, grown * 2 - 1); }));
-    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.42 + s * 0.34} ${s * 0.15} 28)`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
-    const most = Math.max(0.02, ...view.words.map((v) => v.matters)); c.textBaseline = 'middle'; c.textAlign = 'right';
-    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.72 + 0.26 * v.matters / most} 0.015 262)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
-    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? '#c3cbdb' : '#fff'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(255 255 255 / .16)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? '#8a91a3' : 'rgb(255 122 100)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = '#c3cbdb'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
+  // Only what decided the answer is drawn: the neurons that pushed hardest for it, and the words that lit them.
+  let view, w, h, seen = false, t0 = 0, spots = [], picked = null, paths = [];
+  const HOT = '255 122 100', ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  const place_ = () => {
+    const small = w < 620, L = small ? 78 : 170, R = small ? w - 108 : w - 270, cx = (L + R) / 2, cy = h / 2 + 8, rad = Math.min((R - L) * (small ? 0.36 : 0.3), h * 0.42), n = view.words.length;
+    const neuron = view.hidden.map((_, j) => { const a = j * 2.39996, r = Math.sqrt((j + 0.6) / view.hidden.length) * rad; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.12]; }), column = (i, of) => cy + (i - (of - 1) / 2) * Math.min(58, (h - 90) / Math.max(1, of));
+    return { small, L, R, neuron, words: view.words.map((_, i) => [L, column(i, n)]), out: view.out.map((_, i) => [R, column(i, view.out.length)]) };
   };
-  const loop = (now) => { if (!seen) return; draw(now); if (!reduced && (!paused || now - t0 < 800)) requestAnimationFrame(loop); };
+  const trace = () => {
+    const o = picked?.kind === 'out' ? picked.i : 0, only = picked?.kind === 'word' ? picked.i : -1, pull = view.out[o].pull, best = [...pull.keys()].filter((j) => pull[j] > 0 && (only < 0 || view.words[only].push[j] > 0)).sort((a, b) => (only < 0 ? pull[b] - pull[a] : pull[b] * view.words[only].push[b] - pull[a] * view.words[only].push[a])).slice(0, 9), top = Math.max(...best.map((j) => pull[j]), 1e-6);
+    paths = best.map((j) => { const by = view.words.map((v, i) => [i, v.push[j]]).filter(([i, v]) => v > 0 && (only < 0 || i === only)).sort((a, b) => b[1] - a[1]).slice(0, 2), most = by[0]?.[1] || 1; return { j, o, s: pull[j] / top, by: by.map(([i, v]) => [i, v / most]) }; });
+  };
+  const draw = (now) => {
+    const P = spots = place_(), { small, L, R } = P, since = reduced ? 9 : (now - t0) / 1000, live = !reduced && !paused, size_ = small ? 14 : 18;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.lineCap = 'round'; c.textBaseline = 'middle';
+    const curve = ([x1, y1], [x2, y2]) => { const m = (x1 + x2) / 2; return [x1, y1, m, y1, m, y2, x2, y2]; }, at = (q, k) => { const a = 1 - k, f = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; return [q[0] * f[0] + q[2] * f[1] + q[4] * f[2] + q[6] * f[3], q[1] * f[0] + q[3] * f[1] + q[5] * f[2] + q[7] * f[3]]; };
+    const wire = (from, to, s, grown, phase) => {
+      if (grown <= 0) return; const q = curve(from, to); c.strokeStyle = `rgb(${HOT} / ${0.18 + s * 0.6})`; c.lineWidth = 1 + s * 2.6; c.beginPath(); c.moveTo(q[0], q[1]);
+      if (grown >= 1) c.bezierCurveTo(...q.slice(2)); else for (let k = 1; k <= 16; k++) c.lineTo(...at(q, grown * k / 16)); c.stroke();
+      if (grown < 1 || !live) return; const k = (now / 1900 + phase) % 1, [x, y] = at(q, k); c.fillStyle = `rgb(255 236 228 / ${Math.sin(k * Math.PI)})`; c.beginPath(); c.arc(x, y, 1.6 + s * 1.4, 0, 7); c.fill();
+    };
+    const rise = ease((since - 0.45) / 0.45), into = new Map(paths.map((p) => [p.j, p.s])), peak = Math.max(...view.hidden, 1e-6);
+    paths.forEach(({ j, o, s, by }, n) => { by.forEach(([i, v]) => wire([L + 6, P.words[i][1]], P.neuron[j], s * v, ease(since / 0.55), (n * 0.13 + i * 0.29) % 1)); wire(P.neuron[j], [R - 8, P.out[o][1]], s, ease((since - 0.7) / 0.55), (n * 0.13 + 0.5) % 1); });
+    view.hidden.forEach((v, j) => {
+      const [x, y] = P.neuron[j], s = into.get(j) ?? 0, r = s ? 5 + s * (small ? 4 : 7) * rise : 2.2 + v / peak * 1.6;
+      if (s && rise) { const g = c.createRadialGradient(x, y, 0, x, y, r * 2.8); g.addColorStop(0, `rgb(${HOT} / ${0.45 * s * rise})`); g.addColorStop(1, `rgb(${HOT} / 0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 2.8, 0, 7); c.fill(); }
+      c.fillStyle = s ? `oklch(${0.55 + 0.27 * s * rise} ${0.05 + 0.11 * s * rise} 30)` : `rgb(190 205 232 / ${0.2 + v / peak * 0.3})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    });
+    const most = Math.max(0.02, ...view.words.map((v) => v.matters)), show = ease((since - 1.05) / 0.4);
+    c.textAlign = 'right'; view.words.forEach((v, i) => { const k = picked?.kind === 'word' ? +(picked.i === i) : v.matters / most; c.font = `${k > 0.4 ? 680 : 480} ${size_}px Archivo, sans-serif`; c.fillStyle = `rgb(255 255 255 / ${0.5 + 0.5 * k})`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 6, P.words[i][1], L - 8); });
+    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = P.out[i][1], on = i === (picked?.kind === 'out' ? picked.i : 0), room = w - R - 8; c.globalAlpha = i ? 0.35 + 0.65 * show : show; c.font = `${on ? 680 : 480} ${on ? size_ + (small ? 1 : 3) : size_ - 1}px Archivo, sans-serif`; c.fillStyle = on ? '#fff' : 'rgb(255 255 255 / .62)'; const pc = `${Math.round(o.sure * 100)}%`; c.fillText(label(o.topic), R + 6, y - (small ? 8 : 0), room - (small ? 0 : 56)); c.textAlign = small ? 'left' : 'right'; c.fillStyle = on ? `rgb(${HOT})` : 'rgb(255 255 255 / .5)'; c.fillText(pc, small ? R + 6 : w - 4, y + (small ? 10 : 0)); c.textAlign = 'left'; }); c.globalAlpha = 1;
+    c.font = `500 ${small ? 12.5 : 15}px Archivo, sans-serif`; c.fillStyle = 'rgb(255 255 255 / .55)'; c.textAlign = 'right'; c.fillText(small ? 'Words' : 'Your words', L - 6, 10); c.textAlign = 'center'; c.fillText('64 neurons', (L + R) / 2, 10); c.textAlign = 'left'; c.fillText(small ? 'Guesses' : 'Its guesses', R + 6, 10);
+  };
+  // Point at a word or a guess to see its own path.
+  const pick = (e) => { if (!view.words.length) return; const b = net.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, find = (list, kind) => { const i = list.findIndex((q) => Math.abs(q[1] - y) < 22); return i < 0 ? null : { kind, i }; }, was = JSON.stringify(picked); picked = x < spots.L + 20 ? find(spots.words, 'word') : x > spots.R - 20 ? find(spots.out, 'out') : null; if (JSON.stringify(picked) !== was) { trace(); draw(performance.now()); } };
+  net.addEventListener('pointermove', pick); net.addEventListener('pointerdown', pick); net.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && picked) { picked = null; trace(); draw(performance.now()); } });
+  const loop = (now) => { if (!seen) return; draw(now); if (!reduced && (!paused || now - t0 < 1600)) requestAnimationFrame(loop); };
   const dpr = Math.min(devicePixelRatio, 2), size = () => { w = net.clientWidth; h = net.clientHeight; net.width = w * dpr; net.height = h * dpr; if (view) draw(performance.now()); };
-  const think = () => { view = brain.look(probe.value); t0 = performance.now(); const key = view.words.toSorted((a, b) => b.matters - a.matters)[0], top = view.out[0]; net.setAttribute('aria-label', key ? `Best guess: ${label(top.topic)}, ${Math.round(top.sure * 100)}% sure. The word that mattered most was “${key.word}”.` : 'Waiting for a question'); if (seen && (reduced || paused)) requestAnimationFrame(loop); };
+  const think = () => { view = brain.look(probe.value); picked = null; trace(); t0 = performance.now(); $('#net-says').textContent = !view.words.length ? 'Type a question to start.' : view.out[0].sure < 0.4 ? 'It isn’t sure about that one, so it would ask what you meant.' : brain.says[view.out[0].topic].say.match(/^.+?[.!?](?= |$)/)[0]; const key = view.words.toSorted((a, b) => b.matters - a.matters)[0], top = view.out[0]; net.setAttribute('aria-label', key ? `Best guess: ${label(top.topic)}, ${Math.round(top.sure * 100)}% sure. The word that mattered most was “${key.word}”.` : 'Waiting for a question'); if (seen && (reduced || paused)) requestAnimationFrame(loop); };
   size(); think(); addEventListener('resize', size); let wait; probe.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(think, 180); });
+  $$('#try button').forEach((b) => b.addEventListener('click', () => { probe.value = b.textContent; think(); }));
   new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { t0 = performance.now(); requestAnimationFrame(loop); } }).observe(net);
   motion.addEventListener('click', () => { if (seen) requestAnimationFrame(loop); });
 }
