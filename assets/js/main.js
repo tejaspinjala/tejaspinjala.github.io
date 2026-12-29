@@ -5,12 +5,18 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 const root = document.documentElement, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, motion = $('#motion'), h1 = $('h1');
 let scene, paused = reduced;
 
+// Each gap between pages plays one step of the ride: 0-1, 1-2, 2-3, 3-4 (see stage() in scene.js).
+const gaps = $$('.ride'), pages = $$('.page'); let map = [];
+const measure = () => { const at = (e) => e.getBoundingClientRect().top + scrollY; map = gaps.map((g, i) => ({ from: i ? at(g) - innerHeight * 0.5 : 0, to: at(g) + g.offsetHeight - innerHeight * (i === gaps.length - 1 ? 0.15 : 0.55) })); };
 const place = () => {
-  const y = scrollY, p = clamp(y / Math.max(1, root.scrollHeight - innerHeight));
-  root.classList.toggle('past', y > innerHeight * 0.7);
-  // Reduced motion: hold still, and cut between a few views instead of flying.
-  if (reduced) scene?.jump(Math.round(p * 8) / 8, y); else scene?.go(p, y);
+  const y = scrollY, h = innerHeight; let j = 0; map.forEach(({ from, to }, i) => { if (y > from) j = i + clamp((y - from) / (to - from)); });
+  const under = pages.map((p) => p.getBoundingClientRect());
+  root.classList.toggle('past', y > h * 0.7); root.classList.toggle('reading', under.some((r) => r.top < 40 && r.bottom > 40));
+  scene?.hide(under.some((r) => r.top <= 0 && r.bottom >= h));
+  // Reduced motion: hold a few still moments instead of flying.
+  if (reduced) scene?.jump(Math.floor(j) + [0, 0.62][j % 1 > 0.4 ? 1 : 0], y); else scene?.go(j, y);
 };
+addEventListener('resize', () => { measure(); place(); }); new ResizeObserver(() => { measure(); place(); }).observe(document.body);
 addEventListener('scroll', place, { passive: true });
 
 // The h1, painted at the same spot for the sky to show behind the peaks.
@@ -37,7 +43,7 @@ const watch = new IntersectionObserver((list) => list.forEach(({ target: v, isIn
 const posters = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) { v.poster = v.dataset.poster; posters.unobserve(v); } }), { rootMargin: '120% 0px' });
 $$('video').forEach((v) => { posters.observe(v); watch.observe(v); if (reduced) v.controls = true; });
 
-$$('.reel').forEach((r) => r.addEventListener('scroll', () => { r.classList.toggle('moved', r.scrollLeft > 8); r.classList.toggle('done', r.scrollLeft > r.scrollWidth - r.clientWidth - 8); }, { passive: true }));
+$$('.shots').forEach((r) => r.addEventListener('scroll', () => { r.classList.toggle('moved', r.scrollLeft > 8); r.classList.toggle('done', r.scrollLeft > r.scrollWidth - r.clientWidth - 8); }, { passive: true }));
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
   const s = b.querySelector('span');
   try { await navigator.clipboard.writeText(b.dataset.copy); s.textContent = 'Copied'; } catch { s.textContent = 'Select and copy'; }
@@ -46,7 +52,7 @@ $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
 
 // Screenshots open full size.
 const big = $('#big'), shot = new Image(); big.querySelector('div').append(shot);
-$$('.reel img, .small .media img').forEach((i) => {
+$$('.shots img, .still img').forEach((i) => {
   i.tabIndex = 0; i.setAttribute('role', 'button'); i.setAttribute('aria-label', `${i.alt}. Open full size`);
   const open = () => { shot.src = i.src; shot.alt = $('#big-says').textContent = i.alt; big.showModal(); };
   i.addEventListener('click', open); i.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
@@ -100,15 +106,15 @@ async function lab() {
     const small = w < 620, L = small ? 84 : 150, R = small ? w - 112 : w - 230, mid = (L + R) / 2, N = view.hidden.length, cols = small ? 2 : 4, peak = Math.max(...view.hidden, 1e-6), grown = reduced ? 1 : clamp((now - t0) / 700);
     const unit = (j) => [mid + ((j % cols) - (cols - 1) / 2) * (small ? 17 : 26), 16 + Math.floor(j / cols) * (h - 32) / (Math.ceil(N / cols) - 1)], word = (i) => 24 + (i + 0.5) * (h - 48) / Math.max(1, view.words.length), answer_ = (i) => 34 + i * (h - 68) / 4;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(255 184 92 / ${s * 0.6})` : `rgb(120 160 255 / ${s * 0.45})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
-      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(255 214 150)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
+    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(176 32 32 / ${s * 0.55})` : `rgb(96 106 126 / ${s * 0.32})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
+      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(176 32 32)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
     const pushMax = Math.max(1e-6, ...view.words.flatMap((v) => v.push.map(Math.abs))), pullMax = Math.max(1e-6, ...view.out.flatMap((o) => o.pull.map(Math.abs)));
     view.words.forEach((v, i) => v.push.forEach((s, j) => { const [x, y] = unit(j); wire(L, word(i), x, y, s, pushMax, grown * 2); }));
     view.out.forEach((o, i) => o.pull.forEach((s, j) => { const [x, y] = unit(j); wire(x, y, R, answer_(i), s * (i ? 0.7 : 1), pullMax, grown * 2 - 1); }));
-    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.36 + s * 0.52} ${0.04 + s * 0.11} ${s > 0.15 ? 70 : 262})`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
+    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.86 - s * 0.36} ${s * 0.18} 25)`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
     const most = Math.max(0.02, ...view.words.map((v) => v.matters)); c.textBaseline = 'middle'; c.textAlign = 'right';
-    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.68 + 0.29 * v.matters / most} ${0.02 + 0.12 * v.matters / most} 70)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
-    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? 'rgb(196 208 230)' : '#fff'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(255 255 255 / .14)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? 'rgb(120 160 255)' : 'rgb(255 184 92)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = 'rgb(196 208 230)'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
+    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.6 - 0.39 * v.matters / most} 0.015 262)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
+    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? '#5a6070' : '#171a22'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(0 0 0 / .1)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? '#8a91a3' : 'rgb(176 32 32)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = '#5a6070'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
   };
   const loop = (now) => { if (!seen) return; draw(now); if (!reduced && (!paused || now - t0 < 800)) requestAnimationFrame(loop); };
   const dpr = Math.min(devicePixelRatio, 2), size = () => { w = net.clientWidth; h = net.clientHeight; net.width = w * dpr; net.height = h * dpr; if (view) draw(performance.now()); };
@@ -137,16 +143,12 @@ const near = new IntersectionObserver(async ([e]) => {
 }, { rootMargin: '80% 0px' });
 near.observe(mech);
 
-// Dim the mountain while a section fills the middle of the screen.
-const reading = new Set(), middle = new IntersectionObserver((list) => { list.forEach((e) => (e.isIntersecting ? reading.add(e.target) : reading.delete(e.target))); root.classList.toggle('reading', reading.size > 0); }, { rootMargin: '-45% 0px -40%' });
-$$('.block').forEach((b) => middle.observe(b));
-
-setPaused(paused); place();
+setPaused(paused); measure(); place();
 addEventListener('load', () => setTimeout(() => { loadAssistant().then((b) => { brain ??= b; }).catch(() => {}); }, 1500)); // ready before anyone asks
 try {
   await document.fonts.load('850 100px Archivo').catch(() => {});
   const { createScene } = await import('./scene.js');
   scene = await createScene($('#mountain'), { reduced, drawName });
-  scene.pause(paused); scene.jump(clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight)), scrollY);
+  scene.pause(paused); measure(); place(); scene.settle();
   root.classList.add('live'); if (scrollY < innerHeight) scene.scan(true);
 } catch (e) { root.classList.add('flat'); console.warn('3D unavailable, showing the plain page', e); }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, makeRun, air } from './run.js';
 import { createPost } from './post.js';
+import { makeHead } from './me.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
@@ -28,9 +29,12 @@ const DAY = [
 const SHOTS = [
   { p: 0, back: 12.5, up: 1.9, side: 3, aim: 60, tilt: 5.5, fov: 31, out: 1 },
   { p: 0.07, back: 13, up: 4.5, side: 2, aim: 60, tilt: 7, fov: 46 },
-  { p: 0.2, back: 20, up: 6, side: -7, aim: 60, tilt: 7, fov: 48 },
+  { p: 0.15, back: 10, up: 1.7, side: -5, aim: 14, tilt: 1.4, fov: 44 },
+  { p: 0.195, back: 11, up: 2, side: -5.5, aim: 14, tilt: 1.4, fov: 44 },
+  { p: 0.22, back: 15, up: 3, side: -6, aim: 30, tilt: 3, fov: 46 },
   { p: 0.4, back: 17, up: 5, side: 7, aim: 34, tilt: 2, fov: 46 },
-  { p: 0.55, back: 24, up: 7, side: -5, aim: 60, tilt: 9, fov: 50, yaw: -0.8 },
+  { p: 0.49, back: 13, up: 1.8, side: 6, aim: 14, tilt: 2, fov: 44 },
+  { p: 0.55, back: 9, up: 1.4, side: 4.5, aim: 10, tilt: 1.2, fov: 44 },
   { p: 0.78, back: 18, up: 5, side: 5, aim: 40, tilt: 3, fov: 46 },
   { p: 1, back: 17, up: 7, side: 9.5, aim: 70, tilt: 8, fov: 54, yaw: 1 },
 ].map((k) => ({ out: 0, yaw: 0, ...k })); // out = look straight across the valley instead of along the run
@@ -274,23 +278,21 @@ function powder() {
 async function makeRider() {
   const root = new THREE.Group(), body = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group(), arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(0, 0.45, s * 0.175); upper.add(a); return a; });
   root.add(body); body.add(upper); upper.add(head); upper.position.set(-0.05, 0.86, 0); head.position.set(0.035, 0.7, 0);
-  const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, envMapIntensity: 0.8 }), gloss = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, envMapIntensity: 0.8 });
   const file = await fetch('assets/world/rider.dat'), raw = await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(raw).getUint32(0, true);
-  for (const { group, mat, verts, tris, lo, size, at } of JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)))) {
+  for (const { group, verts, tris, lo, size, at } of JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)))) {
     let o = 4 + n + at; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint16Array(raw, o, verts * 4), 4), 3, 0, true)); o += verts * 8;
     g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(raw, o, verts * 4), 4), 3, 0, true)); o += verts * 4;
     // vertex colours are stored in sRGB; three expects linear
     const c = new Uint8Array(raw, o, verts * 4), lin = new Uint16Array(verts * 4); for (let i = 0; i < c.length; i++) lin[i] = (c[i] / 255) ** (i % 4 === 3 ? 1 : 2.2) * 65535; g.setAttribute('color', new THREE.BufferAttribute(lin, 4, true)); o += verts * 4;
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw, o, tris * 3), 1));
-    const m = new THREE.Mesh(g, mat === 'gloss' ? gloss : cloth); m.position.set(...lo); m.scale.set(...size); m.frustumCulled = false;
-    ({ head, upper, body, armL: arms[0], armR: arms[1] })[group].add(m);
+    const m = new THREE.Mesh(g, cloth); m.position.set(...lo); m.scale.set(...size); m.frustumCulled = false;
+    ({ upper, body, armL: arms[0], armR: arms[1] })[group].add(m);
   }
 
-  // gold aviator frames
-  const gold = new THREE.MeshStandardMaterial({ color: '#d9ab4c', roughness: 0.22, metalness: 1 }), wire = (pts, r = 0.0021) => add(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => V(...q))), 14, r, 6), gold);
-  for (const s of [-1, 1]) { add(head, new THREE.TorusGeometry(0.0315, 0.0021, 8, 36), gold, [0.111, 0.012, s * 0.037], [0, Math.PI / 2, 0]).scale.y = 0.85; wire([[0.108, 0.022, s * 0.067], [0.08, 0.024, s * 0.078], [-0.01, 0.018, s * 0.09]]); }
-  wire([[0.114, 0.018, -0.008], [0.119, 0.023, 0], [0.114, 0.018, 0.008]]); wire([[0.112, 0.036, -0.03], [0.117, 0.038, 0], [0.112, 0.036, 0.03]], 0.0018);
+  // the same head I bat and lift with
+  const face = await makeHead(); face.scale.setScalar(1.2); face.position.set(-0.012, 0.03, 0); head.add(face);
 
   // board: teal topsheet with my name, tips turned up
   const L = 0.86, w = 0.155, lacquer = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08, ...o });
@@ -358,11 +360,27 @@ export async function createScene(canvas, { reduced, drawName }) {
 
   const RIDE = Math.min(run.length - 120, 3300);
   let best = 0, tried = 0, pulse = -1, plan = 0, to = 0, p = 0, d = 4, speed = 0, lean = 0, t = 0, last = 0, raf = 0, paused = false, w = 1, h = 1, dpr = 1, slow = 0, frames = 0, scroll = 0;
-  const eye = V(), aim = V(), ptr = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+  const up = V(0, 1, 0), empty = new THREE.Scene(), eye = V(), aim = V(), ptr = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+
+  // The whole page is one number, j. Each whole step is a gap between two sections:
+  // 0-1 the drop-in and the first flip · 1-2 the second flip, then cricket · 2-3 the ball becomes a plate, then the lift · 3-4 the plate becomes the moon.
+  const SNOW = [2.6, 2.7, 2.9], LEATHER = [0.36, 0.018, 0.024], MOON = [1.5, 1.7, 2.3], burst = (k, a, b, c) => smooth((k - a) / (b - a)) * (1 - smooth((k - b) / (c - b)));
+  function stage(v) {
+    if (v < 1) return { p: lerp(0, 0.215, clamp(v / 0.82)) }; // land before the page slides over
+    const k = v % 1, i = Math.min(3, Math.floor(v));
+    if (v >= 4) return { p: 1, moon: 0 };
+    if (i === 1) return k < 0.32 ? { p: lerp(0.492, 0.546, k / 0.32), flood: [...SNOW, burst(k, 0.25, 0.32, 0.41)] } : { set: 'cricket', t: (k - 0.32) / 0.68, flood: [...SNOW, burst(k, 0.25, 0.32, 0.41)] };
+    if (i === 2) return k < 0.2 ? { set: 'cricket', t: 1 + k / 0.2, flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] } : { set: 'gym', t: (k - 0.2) / 0.8, flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] };
+    return k < 0.2 ? { set: 'gym', t: 1 + k / 0.2, flood: [...MOON, burst(k, 0.14, 0.2, 0.32)] } : { p: lerp(0.9, 1, smooth((k - 0.2) / 0.8)), moon: 1 - smooth((k - 0.22) / 0.55), flood: [...MOON, burst(k, 0.14, 0.2, 0.32)] };
+  }
+  const sets = {}; let hidden = false, j = 0;
+  const others = () => (sets.loading ??= import('./sets.js').then(async ({ cricket, gym }) => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; for (const [k, make] of [['cricket', cricket], ['gym', gym]]) { const s = await make(renderer); await renderer.compileAsync(s.scene, s.cam); sets[k] = s; } }).catch((e) => console.warn('Could not load the other scenes', e)));
 
   function paint(dt) {
-    const old = d; p = dt ? p + (to - p) * (1 - Math.exp(-dt * 4.5)) : to; d = 4 + p * RIDE;
-    speed += (clamp(Math.abs(d - old) / Math.max(dt, 0.008) / 60) - speed) * (dt ? 1 - Math.exp(-dt * 6) : 1);
+    j = !dt || Math.abs(to - j) > 0.7 ? to : j + (to - j) * (1 - Math.exp(-dt * 6)); const now = stage(j);
+    if (now.set) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; others(); const s = sets[now.set]; if (s) { s.update(now.t, w, h, reduced ? 0 : t); post.render(s.scene, s.cam, { toSun: up, power: 0, speed: 0, subject: s.subject, flood: now.flood }); } else post.render(empty, cam, { toSun: up, power: 0, speed: 0, subject: eye, flood: [...(now.flood ?? SNOW).slice(0, 3), 1] }); return; }
+    const old = d, cut_ = Math.abs(now.p - p) > 0.08; p = now.p; d = 4 + p * RIDE; if (cut_ && dt) { speed = 0; lean = 0; }
+    speed += (clamp(cut_ ? 0 : Math.abs(d - old) / Math.max(dt, 0.008) / 45) - speed) * (dt ? 1 - Math.exp(-dt * 6) : 1);
     const [a, b, f] = between2(DAY, p);
     for (const [k, n] of [['sky', 'uSky'], ['low', 'uLow'], ['sun', 'uSun'], ['fill', 'uFill'], ['fog', 'uFog']]) uni[n].value.lerpColors(a[k], b[k], f);
     // When the light swings to a new direction it dips first, so shadows never slide across the snow.
@@ -386,14 +404,16 @@ export async function createScene(canvas, { reduced, drawName }) {
     const q = run.point(d), o = s('out'), mix = (a, dz) => [lerp(a[0], q[0], o), a[1], lerp(a[2], q[2] + dz, o)];
     const yaw = s('yaw') * (1 - portrait * 0.4), swing_ = ([x, y, z]) => { const a = x - q[0], b = z - q[2], c = Math.cos(yaw), n = Math.sin(yaw); return [q[0] + a * c + b * n, y, q[2] - a * n + b * c]; };
     const c = swing_(mix(run.point(d - s('back')), -s('back'))), g = swing_(mix(run.point(d + s('aim')), s('aim'))), side = s('side') * (1 - portrait * 0.9), dir = Math.atan2(g[0] - q[0], g[2] - q[2]);
-    eye.set(c[0] + Math.cos(dir) * side, 0, c[2] - Math.sin(dir) * side); eye.y = Math.max(ground(eye.x, eye.z) + s('up'), y + s('up') * 0.8 + 0.4);
-    aim.set(lerp(g[0], x, 0.35 * (1 - o)), lerp(ground(g[0], g[2]), y + jump.y * 0.5, lerp(0.45, 1, Math.max(o, Math.min(1, Math.abs(yaw) * 1.6)))) + s('tilt') - portrait * (o * 11 + 26 * smooth((p - 0.9) / 0.1)), lerp(g[2], z, 0.35));
+    eye.set(c[0] + Math.cos(dir) * side, 0, c[2] - Math.sin(dir) * side); eye.y = Math.max(ground(eye.x, eye.z) + s('up'), y + s('up') * 0.8 + 0.4) + jump.y * 0.62;
+    aim.set(lerp(g[0], x, 0.35 * (1 - o)), lerp(ground(g[0], g[2]), y + jump.y * 0.95, lerp(0.7, 1, Math.max(o, Math.min(1, Math.abs(yaw) * 1.6)))) + s('tilt') - portrait * (o * 11 + 26 * smooth((p - 0.9) / 0.1)), lerp(g[2], z, 0.35));
     if (portrait) { // narrow screens: turn to keep the rider in frame
       const ax = aim.x - eye.x, az = aim.z - eye.z, far = Math.hypot(ax, az), now = Math.atan2(ax, az), want = Math.atan2(x - eye.x, z - eye.z), turn = now + Math.atan2(Math.sin(want - now), Math.cos(want - now)) * Math.min(0.9, portrait * 1.3) * (1 - o);
       aim.x = eye.x + Math.sin(turn) * far; aim.z = eye.z + Math.cos(turn) * far;
     }
     eye.x += ptr.x * 0.5 + (reduced ? 0 : Math.sin(t * 0.31) * 0.12); eye.y += -ptr.y * 0.25 + (reduced ? 0 : Math.sin(t * 0.23) * 0.06);
-    cam.position.copy(eye); cam.lookAt(aim); cam.rotateZ(-lean * 0.05 * speed); cam.fov = s('fov') + portrait * 16 + speed * 5; cam.updateProjectionMatrix();
+    // coming out of the plate, the first thing you see is the moon
+    if (now.moon) { const far = aim.distanceTo(eye), look_ = aim.clone().sub(eye).normalize().lerp(uni.uSunDir.value, now.moon).normalize(); aim.copy(eye).addScaledVector(look_, far); }
+    cam.position.copy(eye); cam.lookAt(aim); cam.rotateZ(-lean * 0.05 * speed); cam.fov = lerp(s('fov') + portrait * 16 + speed * 5, 7, (now.moon ?? 0) ** 3); cam.updateProjectionMatrix();
     uni.uCloud.value = Math.min(world.top * 0.36, eye.y - 190); uni.uTime.value = t;
     uni.uNameY.value = -scroll / h * 0.55; uni.uNameA.value = 1 - smooth((scroll / h - 0.25) / 0.5);
     key.position.copy(rider.root.position).addScaledVector(uni.uSunDir.value, 20); key.target = rider.root; key.color.copy(uni.uSun.value); key.intensity = uni.uPower.value * 1.15;
@@ -403,7 +423,7 @@ export async function createScene(canvas, { reduced, drawName }) {
     if (pulse >= 0) { pulse += dt / (plan ? 2.6 : 2); uni.uScan.value = 6 + 15000 * pulse ** 4; uni.uScanA.value = smooth((1 - pulse) / 0.25); uni.uPlan.value = plan; if (pulse >= 1) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; } }
     uni.uMirrorA.value = smooth((p - 0.74) / 0.06); water.visible = true;
     if (uni.uMirrorA.value > 0) reflect();
-    post.render(scene, cam, { toSun: uni.uSunDir.value, power: 0.5 * swing, speed: reduced ? 0 : smooth(speed * 1.3), subject: rider.root.position });
+    post.render(scene, cam, { toSun: uni.uSunDir.value, power: 0.5 * swing, speed: reduced ? 0 : smooth(speed * 1.3), subject: rider.root.position, flood: now.flood });
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -419,16 +439,19 @@ export async function createScene(canvas, { reduced, drawName }) {
     w = innerWidth; h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h;
     uni.uView.value.set(w * dpr, h * dpr, dpr * (h / 900) * 3); spray.material.uniforms.uH.value = h * dpr * 1.2; post.size(Math.round(w * dpr), Math.round(h * dpr)); mirror.setSize(Math.round(w * dpr / 2), Math.round(h * dpr / 2));
     drawName(name.image, w, h, Math.min(devicePixelRatio, 2)); name.dispose(); name.needsUpdate = true;
-    if (!raf) paint(0);
+    if (!raf && !hidden) paint(0);
   }
-  const run_ = () => { cancelAnimationFrame(raf); raf = 0; last = performance.now(); if (!paused && !document.hidden) raf = requestAnimationFrame(loop); else paint(0); };
+  const run_ = () => { cancelAnimationFrame(raf); raf = 0; last = performance.now(); if (hidden) return; if (!paused && !document.hidden) raf = requestAnimationFrame(loop); else paint(0); };
   document.addEventListener('visibilitychange', run_);
   let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { if (innerWidth !== w || Math.abs((canvas.clientHeight || innerHeight) - h) > 90) size(); }, 120); });
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => { ptr.x = e.clientX / w * 2 - 1; ptr.y = e.clientY / h * 2 - 1; }, { passive: true });
   dpr = Math.min(devicePixelRatio, small ? 1.5 : 1.75); size(); run_();
   return {
-    go(v, y) { to = clamp(v); scroll = y; if (!raf) paint(0); },
-    jump(v, y) { to = p = clamp(v); scroll = y; if (!raf) paint(0); },
+    go(v, y) { to = clamp(v, 0, 4); scroll = y; if (v > 0.25) others(); if (!raf && !hidden) paint(0); },
+    jump(v, y) { to = j = clamp(v, 0, 4); scroll = y; if (!raf && !hidden) paint(0); },
+    settle() { j = to; if (!raf && !hidden) paint(0); },
+    // nothing to draw while a page of text covers everything
+    hide(v) { if (v !== hidden) { hidden = v; run_(); } },
     pause(v) { paused = v; run_(); },
     scan(first) { if (reduced || paused) return; pulse = 0; plan = first ? 1 : 0; },
   };

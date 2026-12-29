@@ -4,32 +4,8 @@ Axes: chest faces +x, up is +y, the board runs along z. Units are metres."""
 import gzip, json, os, struct
 import numpy as np
 from skimage.measure import marching_cubes
+from sculpt import *
 rng = np.random.default_rng(11)
-A = np.array
-
-def cap(p, a, b, ra, rb=None):
-    a, b = A(a, float), A(b, float); rb = ra if rb is None else rb
-    d = b - a; t = np.clip(((p - a) @ d) / max(d @ d, 1e-9), 0, 1)
-    return np.linalg.norm(p - a - t[..., None] * d, axis=-1) - (ra + (rb - ra) * t)
-def ell(p, c, r):
-    q = (p - A(c)) / A(r); k0 = np.linalg.norm(q, axis=-1); k1 = np.linalg.norm(q / A(r), axis=-1)
-    return k0 * (k0 - 1) / np.maximum(k1, 1e-9)
-def box(p, c, h, r=.006):
-    q = np.abs(p - A(c)) - A(h) + r
-    return np.linalg.norm(np.maximum(q, 0), axis=-1) + np.minimum(q.max(-1), 0) - r
-def torus(p, c, R, r, axis=1, sq=(1, 1)):
-    q = p - A(c); o = [i for i in range(3) if i != axis]
-    return np.hypot(np.hypot(q[..., o[0]] / sq[0], q[..., o[1]] / sq[1]) - R, q[..., axis]) - r
-def su(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h)
-def cut(a, b, k=.006): return -su(-a, b, k)
-def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def noise(p, f, s=0):
-    q = p * f + s; i = np.floor(q).astype(int); u = q - i; u = u * u * (3 - 2 * u); out = 0
-    for c in np.ndindex(2, 2, 2):
-        n = (i + A(c)) @ A([127, 311, 74]); v = np.modf(np.abs(np.sin(n + s) * 43758.5453))[0]
-        out = out + v * np.prod(np.where(A(c) == 1, u, 1 - u), axis=-1)
-    return out - .5
-hexc = lambda h: (A([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255) ** 2.2
 
 OUT = []
 def build(group, mat, sdf, lo, hi, vox):
@@ -49,53 +25,8 @@ def build(group, mat, sdf, lo, hi, vox):
     if np.einsum('ij,ij->i', np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), N[t[:, 0]]).mean() < 0: t = t[:, ::-1]
     OUT.append((group, mat, v, N, np.clip(C, 0, 1) ** (1 / 2.2), t)); print(group, mat, len(v), 'verts', len(t), 'tris')
 
-SKIN, HAIR, DENIM, HOOD, PANTS, BLACK = map(hexc, ('#a87350', '#14100f', '#8b9b7c', '#2c1a20', '#c3b498', '#1c1d21'))
+DENIM, HOOD, PANTS, BLACK = map(hexc, ('#8b9b7c', '#2c1a20', '#c3b498', '#1c1d21'))
 STITCH = hexc('#c9c3a0')
-
-# ---------- head ----------
-def skull(p):
-    d = su(ell(p, (-.012, .045, 0), (.1, .1, .08)), ell(p, (.022, -.03, 0), (.074, .092, .064)), .035)
-    d = su(d, ell(p, (.066, -.096, 0), (.026, .022, .026)), .03)
-    d = su(d, cap(p, (.086, .04, -.03), (.086, .04, .03), .013), .02)
-    d = su(d, cap(p, (.097, .024, 0), (.119, -.018, 0), .009, .0145), .012)
-    for s in (-1, 1):
-        d = su(d, ell(p, (.104, -.022, s * .013), (.012, .009, .009)), .008)
-        d = su(d, ell(p, (.062, -.018, s * .04), (.026, .024, .022)), .02)
-        ear = cut(ell(p, (-.008, .002, s * .087), (.021, .034, .011)), ell(p, (-.004, .004, s * .098), (.012, .022, .008)), .006); d = su(d, ear, .008)
-    d = su(d, ell(p, (.091, -.052, 0), (.013, .0075, .024)), .008); d = su(d, ell(p, (.088, -.063, 0), (.013, .008, .02)), .006)
-    return su(d, cap(p, (-.02, -.06, 0), (-.035, -.2, 0), .056, .062), .03)
-def skin(p):
-    x, y, z = p.T; c = np.repeat(SKIN[None], len(p), 0) * (1 + .25 * noise(p, 60)[:, None])
-    stub = ss(-.022, -.045, y) * ss(-.03, .012, x) * ss(-.155, -.125, y); stub = np.maximum(stub, ss(.013, .006, np.abs(y + .037)) * ss(.03, .02, np.abs(z)) * ss(.08, .09, x))
-    lips = ss(.012, .007, np.abs(y + .057)) * ss(.024, .018, np.abs(z)) * ss(.085, .092, x)
-    fade = ss(.0, .05, y + .35 * np.maximum(-x, 0)) * ss(.055, .03, x) * ss(.045, .062, np.abs(z) + np.maximum(-x, 0) * .8)
-    brow = ss(.008, .004, np.abs(y - .043 + .12 * np.abs(np.abs(z) - .035))) * ss(.06, .05, np.abs(z)) * ss(.01, .016, np.abs(z)) * ss(.07, .08, x)
-    c = c * (1 - lips[:, None]) + lips[:, None] * hexc('#74463c')
-    k = np.clip(np.maximum(stub * .8 * (1 - lips), np.maximum(fade * .85, brow * .95)), 0, 1)[:, None]
-    return c * (1 - k) + HAIR * k
-# loose waves: each lock grows from the scalp, lifts, then falls forward or to the side
-LOCKS = []
-for i in range(230):
-    u = np.sqrt(rng.random()) * 1.18; a = i * 2.39996; n = A([np.sin(u) * np.cos(a) * 1.02 + .1, np.cos(u), np.sin(u) * np.sin(a)]); n /= np.linalg.norm(n)
-    root = A([-.008, .052, 0]) + n * A([.098, .096, .078]); 
-    if root[0] > .07 and root[1] < .085: continue
-    flow = A([.75, .1, np.sign(n[2] + .15) * .55]) + rng.normal(0, .42, 3); flow -= n * (flow @ n); flow /= np.linalg.norm(flow); side = np.cross(n, flow)
-    L = rng.uniform(.045, .078); w = rng.uniform(.006, .013); ph = rng.random() * 6.28; pts = []
-    for k in np.linspace(0, 1, 6): pts.append(root + n * (.04 * np.sin(k * 2.5) + .008) + flow * L * k + side * w * np.sin(ph + k * 5.5))
-    LOCKS.append((pts, rng.uniform(.0115, .017)))
-def hair(p):
-    d = ell(p, (-.012, .062, 0), (.101, .104, .079)); d = np.maximum(d, .058 - p[..., 1] - .5 * np.maximum(-p[..., 0], 0)); d = np.maximum(d, p[..., 0] - .075)
-    flat = p.reshape(-1, 3); D = d.reshape(-1).copy()
-    for pts, r in LOCKS:
-        lo = np.min(pts, 0) - .035; hi = np.max(pts, 0) + .035; m = np.all((flat > lo) & (flat < hi), 1)
-        if not m.any(): continue
-        q = flat[m]; e = np.min([cap(q, pts[k], pts[k + 1], r * (1 - .1 * k), r * (.9 - .1 * k)) for k in range(5)], 0); D[m] = su(D[m], e, .010)
-    return D.reshape(d.shape)
-build('head', 'cloth', lambda p: [(skull(p), skin), (hair(p), lambda q: HAIR * (1 + 1.3 * np.clip(noise(q, 90)[:, None] + .2, 0, 1)))], (-.15, -.2, -.13), (.15, .215, .13), .0062)
-def glasses(p):
-    lens = np.min([ell(p, (.107 - abs(s) * 0, .012, s * .037), (.008, .026, .031)) for s in (-1, 1)], 0)
-    return [(lens, hexc('#141c1e'))]
-build('head', 'gloss', glasses, (-.02, -.03, -.1), (.13, .055, .1), .0042)
 
 # ---------- torso: hoodie under an open denim jacket ----------
 def core(p):

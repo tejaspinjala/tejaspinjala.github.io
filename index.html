@@ -25,18 +25,14 @@
   <canvas id="mountain" aria-hidden="true"></canvas>
 
   <header class="bar">
-    <a class="name" href="#top"><img src="assets/img/avatar.webp" width="34" height="34" alt="">Tejas Pinjala</a>
+    <a class="name" href="#top">Tejas Pinjala</a>
     <div class="tools-bar">
       <nav id="menu" aria-label="Main">
         <a href="#ai-up-close">AI</a><a href="#work">Work</a><a href="#projects">Projects</a><a href="#research">Research</a><a href="#education">Education</a><a href="#about">About</a><a href="#contact">Contact</a>
       </nav>
       <button class="ask-open" type="button" data-ask>Ask me</button>
-      <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M7 4.5v11M13 4.5v11"/><path class="i-play" d="M6.5 4.5v11l9-5.5z"/></svg>
-      </button>
-      <button id="menu-open" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-menu" d="M3 7h14M3 13h14"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>
-      </button>
+      <button id="motion" type="button" aria-pressed="false" aria-label="Pause motion"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M7 4.5v11M13 4.5v11"/><path class="i-play" d="M6.5 4.5v11l9-5.5z"/></svg></button>
+      <button id="menu-open" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-menu" d="M3 7h14M3 13h14"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></button>
     </div>
   </header>
 
@@ -45,313 +41,184 @@
       <h1><span>Tejas</span> <span>Pinjala</span></h1>
       <div class="lede">
         <p>I build AI you can trust with real work.</p>
-        <dl class="proof"><div><dt>of hours of typing saved daily</dt><dd>Dozens</dd></div><div><dt>faster paperwork</dt><dd>10×+</dd></div><div><dt>GitHub contributions this year</dt><dd>12,600+</dd></div></dl>
-        <form class="ask-bar" data-ask-form>
-          <img src="assets/img/avatar.webp" width="40" height="40" alt="">
-          <input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ask me anything" aria-label="Ask me anything">
-          <button class="btn" type="submit">Ask</button>
-        </form>
-        <div class="chips"><button type="button" data-q="What’s your best project?">Your best project?</button><button type="button" data-q="How do you make AI reliable?">Is your AI reliable?</button><button type="button" data-q="Where did you study?">Where’d you study?</button></div>
+        <p>Software developer at SignaPay in Dallas, with a master’s in intelligent systems from UT Dallas.</p>
+        <form class="ask-bar" data-ask-form><input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ask me anything" aria-label="Ask me anything"><button class="btn" type="submit">Ask</button></form>
+        <div class="tries"><button type="button" data-q="What’s your best project?">Best project</button><button type="button" data-q="How do you make AI reliable?">How you make AI reliable</button><button type="button" data-q="Where did you study?">Where you studied</button></div>
       </div>
     </section>
 
-    <section class="ride" aria-hidden="true"></section>
+    <section class="ride" data-act="drop" aria-hidden="true"></section>
 
-    <section class="block" id="ai-up-close">
-      <h2>AI, up close</h2>
-      <ul class="range">
-        <li><a href="#guildhall"><b>Agents</b><span>Crews that work in teams and ask before acting</span></a></li>
-        <li><a href="#signapay"><b>LLM pipelines</b><span>In production, reading documents people used to retype</span></a></li>
-        <li><a href="#signapay"><b>Search by meaning</b><span>Embeddings and keywords across a whole CRM</span></a></li>
-        <li><a href="#sylvie"><b>Voice</b><span>An AI tutor people talk to in VR</span></a></li>
-        <li><a href="#mirrormorph"><b>Vision</b><span>GANs that redraw a face, classifiers for photos</span></a></li>
-        <li><a href="#sentiment"><b>Live language</b><span>Mood of a chat, scored as it streams</span></a></li>
-        <li><a href="#healthcare"><b>Prediction</b><span>Healthcare models at 92% average accuracy</span></a></li>
-        <li><a href="#look-inside"><b>On your device</b><span>The network answering you on this page</span></a></li>
-      </ul>
-      <article class="panel lab" id="look-inside">
-        <header><h3>This page thinks. Look inside.</h3><p>The assistant here is a neural network running on your device. Type a question and watch it decide: your words, its 64 neurons, then its five best guesses.</p></header>
-        <div class="ask-bar"><input type="text" id="probe" maxlength="90" autocomplete="off" value="have you worked with payments data" aria-label="Question to look inside"></div>
-        <canvas id="net" role="img" aria-label="The network deciding"></canvas>
-        <p class="fine" id="net-says" aria-live="polite">Brighter words mattered more. Amber lines push toward an answer, blue lines push away.</p>
-      </article>
-      <div class="grid two">
-        <article class="panel small lab">
-          <h3>Now you decide</h3>
-          <p>How sure should AI be before it answers without a person? These are its real results on 49 questions it had never seen.</p>
-          <div class="exam" id="exam" aria-hidden="true"></div>
-          <input type="range" id="cut" min="0" max="99" value="50" aria-label="Confidence needed to answer">
-          <p class="big" id="cut-says" aria-live="polite">&nbsp;</p>
-          <p class="fine">Set it low and mistakes slip through. Set it high and people do all the work. Every AI product makes this call. I’ve made it on live payments.</p>
-        </article>
-        <article class="panel small lab">
-          <h3>How I ship AI</h3>
-          <ol class="rules">
-            <li><b>Sort first.</b> Know what you’re looking at before you try to understand it.</li>
-            <li><b>Show the source.</b> Every answer says where it came from.</li>
-            <li><b>Check with plain maths.</b> Checksums and schemas catch what a model won’t.</li>
-            <li><b>Unsure goes to a person.</b> The model’s doubt is useful, so route on it.</li>
-            <li><b>Measure, then trust.</b> Set the bar with real feedback before rollout, and keep a kill switch.</li>
-          </ol>
-        </article>
-      </div>
-    </section>
+    <div class="page">
+      <section class="block" id="ai-up-close">
+        <h2>AI</h2>
+        <p class="big prose">I’ve worked on most kinds of it, from classic prediction models to teams of agents, and I care most about the part after the demo, when people have to rely on it.</p>
+        <dl class="kinds">
+          <div><dt>Agents</dt><dd><a href="#guildhall">Guildhall</a> runs a crew of them, and <a href="#closeline">Closeline</a> puts them on a sales team.</dd></div>
+          <div><dt>Language models</dt><dd>A document pipeline <a href="#signapay">in production at SignaPay</a>.</dd></div>
+          <div><dt>Search</dt><dd>Embeddings combined with keywords, <a href="#signapay">also at SignaPay</a>.</dd></div>
+          <div><dt>Voice</dt><dd><a href="#sylvie">A tutor you talk to in VR</a>, tested on 22 people.</dd></div>
+          <div><dt>Vision</dt><dd><a href="#mirrormorph">GANs that redraw a face</a>, and <a href="#mushrooms">photo classifiers</a>.</dd></div>
+          <div><dt>Language</dt><dd><a href="#sentiment">Scoring the mood of a live chat</a> as it streams.</dd></div>
+          <div><dt>Prediction</dt><dd><a href="#healthcare">Models built on healthcare data</a>.</dd></div>
+          <div><dt>On your device</dt><dd>The assistant on this page, which you can <a href="#look-inside">open up below</a>.</dd></div>
+        </dl>
 
-    <section class="ride" aria-hidden="true"></section>
-
-    <section class="block" id="work">
-      <h2>Work</h2>
-      <article class="panel job" id="signapay">
-        <header><h3>SignaPay</h3><p>Software developer, Dallas<br>December 2024 to now</p></header>
-        <div class="prose">
-          <p class="big">Applications that took most of an hour to type in now take minutes.</p>
-          <p>I went around asking teams what slowed them down, and one answer kept coming back: retyping applications out of emailed documents. So I built SNAP. Claude reads whatever arrives, shows where it found each field, and hands anything it isn’t sure about to a person.</p>
-          <dl>
-            <div><dt>of hours of typing saved every day</dt><dd>Dozens</dd></div>
-            <div><dt>of applications handled a week</dt><dd>Hundreds</dd></div>
-            <div><dt>faster than doing it by hand</dt><dd>10×+</dd></div>
-          </dl>
-        </div>
-        <ul class="did">
-          <li><b>Search that gets it</b><span>Finds what you meant across the whole CRM, mixing keywords with embeddings.</span></li>
-          <li><b>Tickets that file themselves</b><span>An emailed request becomes a ticket, works out what’s being asked and reaches the right team.</span></li>
-          <li><b>Safe with money</b><span>PCI DSS encryption, and identity, bank and credit checks with a full audit trail.</span></li>
-          <li><b>Kept running</b><span>AWS, Docker, feature flags with a kill switch, and fixing it live when it breaks.</span></li>
-        </ul>
-        <p class="fine">This belongs to SignaPay, so there’s no demo here. Ask me about it.</p>
-      </article>
-      <article class="panel job" id="kklogics">
-        <header><h3>KK Logics</h3><p>Software developer intern<br>January 2023 to May 2024</p></header>
-        <div class="prose">
-          <p class="big">Inventory software, and the pipeline that stopped it breaking.</p>
-          <p>I built inventory features in React, Flask and Postgres. Then I set up Jenkins, Docker and Kubernetes with automated tests: 93% coverage, and testing in half the time.</p>
-        </div>
-      </article>
-    </section>
-
-    <section class="ride" aria-hidden="true"></section>
-
-    <section class="block" id="projects">
-      <h2>Projects</h2>
-      <nav class="jump" aria-label="Project types"><a href="#ai">AI</a><a href="#games">Games and 3D</a><a href="#build">Tools</a></nav>
-
-      <header class="cat" id="ai"><h3>AI</h3><p>Agents that work in teams, show their evidence and ask before acting.</p></header>
-      <article class="panel split" id="closeline">
-        <div class="text">
-          <h3>Closeline</h3><p class="fact">In development. TypeScript, React, Postgres.</p>
-          <div class="prose"><p>A sales platform where a human rep and AI agents work from one playbook, learned from the deals a company already won. Every draft an agent writes shows the evidence it used.</p></div>
-          <div class="row"><a class="btn" href="https://github.com/Tula-Solutions/tula-closeline">Source</a><a class="btn quiet" href="https://github.com/Tula-Solutions/tula-closeline-portal">Web app repo</a></div>
-        </div>
-        <div class="reel" tabindex="0" role="group" aria-label="Closeline screenshots">
-          <img src="assets/media/closeline-home.webp" width="1280" height="800" alt="Closeline home page: Sales, held in balance between a Rep and an AI" loading="lazy">
-          <img src="assets/media/closeline-copilot.webp" width="1280" height="800" alt="Closeline Copilot page" loading="lazy">
-          <img src="assets/media/closeline-playbook.webp" width="1280" height="800" alt="Closeline Playbook page" loading="lazy">
-        </div>
-      </article>
-      <div class="grid">
-        <article class="panel small span" id="regulations">
-          <figure class="media"><img src="assets/media/regulations.webp" width="1280" height="800" alt="Network of the 5,156 sections that cite each other. A few orange hubs are cited by many others." loading="lazy"><figcaption>US transportation law. Every dot is a section, every line a citation.</figcaption></figure>
-          <h3>Regulation graph</h3><p class="fact">Python, SQLite, full-text search. 56 tests.</p>
-          <p>Federal rules cite each other constantly, and reading them in order hides that. This pulls them from the government’s API and maps who cites whom: 9,354 sections and 10,229 citations so far. The section everything leans on is 171.7, cited 256 times.</p>
-          <p class="fine">Private repo. The picture is drawn from its database.</p>
+        <article class="item" id="look-inside" style="margin-top:clamp(3rem,7vw,5.5rem);grid-template-columns:minmax(0,1fr)">
+          <div>
+            <h3>Watch the assistant make up its mind</h3>
+            <p class="prose" style="margin-top:.6rem">When you ask this site a question, a small neural network in your browser picks the answer. Type below to see your words on the left, its 64 neurons in the middle, and its best guesses on the right. Darker words mattered more. Red lines push toward an answer and grey ones push away.</p>
+            <div class="ask-bar probe"><input type="text" id="probe" maxlength="90" autocomplete="off" value="have you worked with payments data" aria-label="Question to look inside"></div>
+            <canvas id="net" role="img" aria-label="The network deciding"></canvas>
+          </div>
         </article>
-        <article class="panel small" id="guildhall">
-          <figure class="media"><img src="assets/media/guildhall.webp" width="1280" height="800" alt="Guildhall title screen: a pixel-art hall at night" loading="lazy"></figure>
-          <h3>Guildhall</h3><p class="fact">Bun, Hono, Postgres, React, Phaser</p>
-          <p>Runs a crew of AI agents like a company, with approvals and a shared memory. You manage it by walking around a pixel-art hall.</p>
-          <a class="btn quiet" href="https://github.com/tejaspinjala/tula">Source</a>
+        <article class="item">
+          <header><h3>How sure is sure enough?</h3></header>
+          <div class="prose">
+            <p>Every AI product has to decide how confident the model must be before it acts without a person. These are the assistant’s real results on 49 questions it had never seen. A cross is one it got wrong. Move the line and see what you’d be signing up for.</p>
+            <div class="exam" id="exam" aria-hidden="true"></div>
+            <input type="range" id="cut" min="0" max="99" value="50" aria-label="Confidence needed to answer">
+            <p class="big" id="cut-says" aria-live="polite">&nbsp;</p>
+          </div>
         </article>
-      </div>
+        <article class="item">
+          <header><h3>What I’ve learned shipping it</h3></header>
+          <div class="prose">
+            <p>Work out what a document is before you try to read it. Make every answer say where it came from, because people forgive a mistake they can check. Use ordinary code for anything ordinary code can verify, like checksums on bank numbers.</p>
+            <p>When the model isn’t sure, that’s useful information, so send those cases to a person. Measure against real feedback before you switch it on for everyone, and keep a way to switch it off.</p>
+          </div>
+        </article>
+      </section>
 
-      <header class="cat" id="games"><h3>Games and 3D</h3><p>Go on, play with it.</p></header>
-      <article class="panel toy" id="robot">
-        <div class="stage"><img src="assets/media/robot.webp" width="1280" height="800" alt="A chrome robot with tank treads on its back" loading="lazy"><canvas id="mech" tabindex="0" role="img" aria-label="3D robot that folds into a tank. Drag, or use the left and right arrow keys, to turn it."></canvas></div>
-        <div class="text">
-          <div><h3>It folds into a tank</h3><p class="fact">3D model and rig for a Roblox game. 50 moving parts.</p></div>
-          <div class="prose"><p>Drag to turn it, then make it transform. Every joint is real: nothing is swapped out halfway. I directed a team of AI agents that modelled it in code, then textured and rigged it to run in the game.</p></div>
-          <button class="btn" id="shift" type="button">Transform</button>
-        </div>
-      </article>
-      <article class="panel feature" id="robocrash">
-        <figure class="media wide"><video src="assets/media/robocrash.mp4" width="1280" height="736" data-poster="assets/media/robocrash.jpg" muted loop playsinline preload="none" aria-label="RoboCrash opening: a red truck, then the game logo bolting itself together"></video></figure>
-        <div class="text">
-          <div><h3>RoboCrash</h3><p class="fact">Roblox game, in development. Luau, Blender.</p></div>
-          <div class="prose"><p>Launch a truck down a ramp and wreck it. The pieces get back up as a giant robot, and then it’s the city’s turn. I design the robots, animate every shift between vehicle and machine, and write the game underneath.</p></div>
-        </div>
-        <div class="pair">
-          <figure class="media"><video src="assets/media/haulvex.mp4" width="1280" height="736" data-poster="assets/media/haulvex.jpg" muted loop playsinline preload="none" aria-label="Haulvex changing from robot to truck and back"></video><figcaption>Haulvex, the truck, shifting both ways</figcaption></figure>
-          <figure class="media"><video src="assets/media/vaunt.mp4" width="720" height="600" data-poster="assets/media/vaunt.jpg" muted loop playsinline preload="none" aria-label="Vaunt folding from robot to jet and back"></video><figcaption>Vaunt, the jet, as an animation test</figcaption></figure>
-        </div>
-        <p class="fine">Not released yet, so the source is private. This is footage from the build.</p>
-      </article>
-      <article class="panel split" id="blackout">
-        <div class="text">
-          <h3>Blackout</h3><p class="fact">React Native, Expo, TypeScript. 59 tests.</p>
-          <div class="prose"><p>Blackjack with nothing on the table but the cards. The rules live in their own package, so they’re tested without the app.</p></div>
-          <p class="fine">Private repo. That’s the app running, and me losing a hand.</p>
-        </div>
-        <figure class="media phone"><video src="assets/media/blackout.mp4" width="640" height="984" data-poster="assets/media/blackout.jpg" muted loop playsinline preload="none" aria-label="Two hands of blackjack played in the Blackout app"></video></figure>
-      </article>
+      <section class="block" id="work">
+        <h2>Work</h2>
+        <article class="item" id="signapay">
+          <header><h3>SignaPay</h3><p>Software developer<br>December 2024 to now</p></header>
+          <div>
+            <div class="prose">
+              <p class="big">Merchant applications used to take most of an hour to type in. Now they take a few minutes.</p>
+              <p>I went around asking teams what slowed them down, and retyping applications from emailed documents kept coming up. So I built SNAP. Claude reads whatever arrives, records where it found each field and how sure it is, and passes anything doubtful to a person. It gets through hundreds of applications a week and saves dozens of hours of typing every day.</p>
+            </div>
+            <dl class="facts">
+              <div><dt>Search</dt><dd>One search across the whole CRM that finds what people meant as well as what they typed.</dd></div>
+              <div><dt>Support tickets</dt><dd>An emailed request now opens its own ticket, works out what’s being asked and reaches the right team.</dd></div>
+              <div><dt>Security</dt><dd>Encryption to payment-card standards, plus identity, bank and credit checks with a full audit trail.</dd></div>
+              <div><dt>Operations</dt><dd>I deploy it on AWS behind feature flags, and help fix it when something breaks.</dd></div>
+            </dl>
+            <p class="fine">It’s SignaPay’s software, so I can talk about it but not show it.</p>
+          </div>
+        </article>
+        <article class="item" id="kklogics">
+          <header><h3>KK Logics</h3><p>Software developer intern<br>January 2023 to May 2024</p></header>
+          <div class="prose"><p>I built inventory features in React, Flask and Postgres, then set up the pipeline that tested and shipped them with Jenkins, Docker and Kubernetes. Test coverage reached 93%, and testing took half as long.</p></div>
+        </article>
+      </section>
+    </div>
 
-      <header class="cat" id="build"><h3>Tools</h3><p>Things other developers can use, or learn from.</p></header>
-      <article class="panel split flip" id="tula-auth">
-        <div class="text">
-          <h3>Tula Auth</h3><p class="fact">Open source. TypeScript, Postgres, Swift, Kotlin.</p>
-          <div class="prose"><p>Login you host yourself, as an alternative to Clerk and Auth0. Passkeys, two-factor, eight social logins and company single sign-on, with the user table in your own database.</p><p>It’s an early release. The web packages are on npm, so you can try it now:</p></div>
-          <button class="copy" type="button" data-copy="bunx create-tula@latest"><code>bunx create-tula@latest</code><span aria-live="polite">Copy</span></button>
-          <div class="row"><a class="btn" href="https://tula-solutions.github.io/tula-auth-and-user-management/">Live docs</a><a class="btn quiet" href="https://github.com/Tula-Solutions/tula-auth-and-user-management">Source</a></div>
-        </div>
-        <div class="reel" tabindex="0" role="group" aria-label="Tula Auth screenshots">
-          <img src="assets/media/auth-methods.webp" width="1280" height="800" alt="Dashboard page for turning sign-in methods on and off" loading="lazy">
-          <img src="assets/media/auth-roles.webp" width="1280" height="800" alt="Dashboard page for roles and permissions" loading="lazy">
-          <img src="assets/media/auth-audit.webp" width="1280" height="800" alt="Dashboard audit log" loading="lazy">
-        </div>
-      </article>
-      <div class="grid">
-        <article class="panel small" id="work-orders">
-          <figure class="media"><img src="assets/media/orders.webp" width="1280" height="800" alt="Work order list with status, priority and assigned technician" loading="lazy"></figure>
-          <h3>Work Orders</h3><p class="fact">FastAPI, React, Docker</p>
-          <p>Maintenance requests from “it’s broken” to done. The server enforces who can move what, so the interface can’t cheat.</p>
-          <a class="btn quiet" href="https://github.com/tejaspinjala/work-order-management">Source</a>
-        </article>
-        <article class="panel small" id="sorting">
-          <figure class="media"><video src="assets/media/bubble.mp4" width="1280" height="720" data-poster="assets/media/bubble.jpg" muted loop playsinline preload="none" aria-label="Animated bubble sort with the running line of code highlighted"></video></figure>
-          <h3>Videos from code</h3><p class="fact">TypeScript, Remotion</p>
-          <p>Explainers written as programs. Each bar moves because the highlighted line of code just ran.</p>
-          <a class="btn quiet" href="https://github.com/tejaspinjala/videos">Source</a>
-        </article>
-        <article class="panel small" id="starter">
-          <h3>Starter API</h3><p class="fact">FastAPI, Supabase, Docker</p>
-          <p>The parts every product needs before it can be interesting: teams and roles, file uploads, notifications, feature flags, API keys and rate limits.</p>
-          <a class="btn quiet" href="https://github.com/tejaspinjala/starter-api-core">Source</a>
-        </article>
-      </div>
-    </section>
+    <section class="ride" data-act="cricket" aria-hidden="true"></section>
 
-    <section class="ride" aria-hidden="true"></section>
+    <div class="page">
+      <section class="block" id="projects" style="padding-bottom:clamp(4.5rem,11vw,9rem)">
+        <h2>Personal projects</h2>
+        <nav class="jump" aria-label="Project types"><a href="#ai">AI</a><a href="#games">Games and 3D</a><a href="#build">Tools</a></nav>
 
-    <section class="block" id="research">
-      <h2>Research</h2>
-      <article class="panel split" id="sylvie">
-        <div class="text">
-          <h3>Can a VR tutor beat Duolingo?</h3><p class="fact">User study, 2024. Unity, Quest, Convai.</p>
-          <div class="prose"><p>I led a team of four that built Sylvie, an AI teacher in a VR classroom. 22 people took the same French lesson, half with her and half on Duolingo.</p><p><b>She didn’t win.</b> The gap wasn’t statistically significant. But people in the headset practised out loud without being asked, and Duolingo users mostly stayed quiet.</p></div>
-          <div class="row"><a class="btn" href="assets/pdf/vr-language-study.pdf">Read the paper</a></div>
-          <p class="fine">9 pages, UT Dallas. Unpublished.</p>
+        <header class="cat" id="ai"><h3>AI</h3></header>
+        <div class="work">
+          <article class="wide" id="closeline">
+            <div class="shots" tabindex="0" role="group" aria-label="Closeline screenshots"><img src="assets/media/closeline-home.webp" width="1280" height="800" alt="Closeline home page: Sales, held in balance between a Rep and an AI" loading="lazy"><img src="assets/media/closeline-copilot.webp" width="1280" height="800" alt="Closeline Copilot page" loading="lazy"><img src="assets/media/closeline-playbook.webp" width="1280" height="800" alt="Closeline Playbook page" loading="lazy"></div>
+            <div class="text"><h4>Closeline</h4><p class="meta">In development. TypeScript, React, Postgres.</p>
+              <div class="prose"><p>A sales platform where a human rep and AI agents share one playbook, learned from deals the company has already won. Every draft an agent writes shows the evidence behind it.</p><p class="row"><a href="https://github.com/Tula-Solutions/tula-closeline">Source</a> <a href="https://github.com/Tula-Solutions/tula-closeline-portal">Web app source</a></p></div></div>
+          </article>
+          <article class="w7" id="regulations">
+            <figure class="still"><div class="media"><img src="assets/media/regulations.webp" width="1280" height="800" alt="Network of the 5,156 sections that cite each other. A few hubs are cited by many others." loading="lazy"></div><figcaption>US transportation law, drawn from the database. Each dot is a section and each line is a citation.</figcaption></figure>
+            <h4>Regulation graph</h4><p class="meta">Python, SQLite, full-text search. Private repo.</p>
+            <div class="prose"><p>Federal rules cite each other constantly, which is hard to see when you read them in order. This pulls them from the government’s API and maps who cites whom: 9,354 sections and 10,229 citations so far.</p></div>
+          </article>
+          <article class="w5" id="guildhall">
+            <figure class="still"><div class="media"><img src="assets/media/guildhall.webp" width="1280" height="800" alt="Guildhall title screen: a pixel-art hall at night" loading="lazy"></div></figure>
+            <h4>Guildhall</h4><p class="meta">Bun, Hono, Postgres, React, Phaser</p>
+            <div class="prose"><p>Runs a crew of AI agents like a company, with approvals and a shared memory. You manage them by walking around a pixel-art hall.</p><p><a href="https://github.com/tejaspinjala/tula">Source</a></p></div>
+          </article>
         </div>
-        <div class="evidence">
-          <figure class="media"><img src="assets/media/sylvie.webp" width="842" height="643" alt="Sylvie in the virtual classroom, correcting a learner's answer in a chat window" loading="lazy"><figcaption>Sylvie correcting an answer</figcaption></figure>
-          <figure class="chart">
-            <figcaption>Average quiz score</figcaption>
-            <table>
-              <thead><tr><th scope="col">Quiz</th><th scope="col">Group</th><th scope="col">Score</th></tr></thead>
-              <tbody>
-                <tr><th scope="row" rowspan="2">Right after</th><td>Duolingo</td><td><i style="--v:91"></i>91%</td></tr>
-                <tr class="ours"><td>Sylvie</td><td><i style="--v:83"></i>83%</td></tr>
-                <tr><th scope="row" rowspan="2">5 to 7 days later</th><td>Duolingo</td><td><i style="--v:88"></i>88%</td></tr>
-                <tr class="ours"><td>Sylvie</td><td><i style="--v:81"></i>81%</td></tr>
-              </tbody>
-            </table>
-          </figure>
-        </div>
-      </article>
-      <div class="grid two">
-        <article class="panel small" id="cider">
-          <h3>Rooms you can rearrange</h3><p class="fact">Research assistant, UT Dallas. Summer 2024. Unity, C#, Quest 3.</p>
-          <p>CIDER lets people redesign a room together in mixed reality. I brought it to the Meta Quest 3, lining up its depth images, point clouds and 3D meshes at 98% accuracy, and made turning a real scene into a virtual one 30% faster.</p>
-        </article>
-        <article class="panel small" id="healthcare">
-          <h3>Predictions from health data</h3><p class="fact">Undergraduate researcher, UT Dallas. Fall 2022. Python, scikit-learn.</p>
-          <p>I built predictive models, and the pipelines that gathered their data from several healthcare sources. They averaged 92% accuracy, with 86% precision and 85% recall.</p>
-        </article>
-        <article class="panel small" id="sentiment">
-          <h3>Reading a live chat’s mood</h3><p class="fact">Kafka, Spark, TensorFlow, Elasticsearch. Team of 4, 2024.</p>
-          <p>YouTube live comments stream through Kafka into Spark, a neural network scores each one, and Kibana charts the mood as it shifts. The first two models were bad. Adding one LSTM layer fixed it.</p>
-          <figure class="chart">
-            <figcaption>Test accuracy</figcaption>
-            <table>
-              <thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead>
-              <tbody>
-                <tr><td>Simple RNN</td><td><i style="--v:8.2"></i>8%</td></tr>
-                <tr><td>Two-layer RNN</td><td><i style="--v:24.3"></i>24%</td></tr>
-                <tr class="ours"><td>RNN with LSTM</td><td><i style="--v:82.2"></i>82%</td></tr>
-              </tbody>
-            </table>
-          </figure>
-        </article>
-        <article class="panel small" id="mushrooms">
-          <h3>Is this mushroom safe?</h3><p class="fact">scikit-learn, TensorFlow. Solo, 2025.</p>
-          <p>Easy from a table of traits: a random forest got 99.9%. Naming one of nine kinds from a photo is much harder, and the biggest network did worst. Don’t eat anything on my model’s advice.</p>
-          <figure class="chart">
-            <figcaption>Validation accuracy, from a photo</figcaption>
-            <table>
-              <thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead>
-              <tbody>
-                <tr><td>EfficientNetV2S</td><td><i style="--v:31.5"></i>32%</td></tr>
-                <tr><td>My own CNN</td><td><i style="--v:40.6"></i>41%</td></tr>
-                <tr class="ours"><td>MobileNetV2</td><td><i style="--v:69"></i>69%</td></tr>
-              </tbody>
-            </table>
-          </figure>
-        </article>
-      </div>
-      <article class="panel job" id="mirrormorph">
-        <header><h3>MirrorMorph</h3><p class="fact">Python, GANs, Flask, React, AWS. Team of 5, 2024.</p></header>
-        <div class="prose">
-          <p class="big">See the nose before you buy it.</p>
-          <p>A previewer for cosmetic surgery. Upload a photo, paint over the part you’re thinking about, and a GAN redraws it. Changing the nose was the easy half. Keeping the rest of you looking like you was the hard one. We built on the open Barbershop model.</p>
-          <div class="row"><a class="btn quiet" href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs">Source and sample results</a></div>
-        </div>
-      </article>
-    </section>
 
-    <section class="block" id="education">
-      <h2>Education</h2>
-      <div class="grid two">
-        <article class="panel small degree">
-          <p class="fact">May 2025</p><h3>Master of Science, Computer Science</h3>
-          <p>The University of Texas at Dallas, intelligent systems track</p><p class="gpa"><b>3.55</b> GPA</p>
-        </article>
-        <article class="panel small degree">
-          <p class="fact">May 2024</p><h3>Bachelor of Science, Computer Science</h3>
-          <p>The University of Texas at Dallas</p><p class="gpa"><b>3.67</b> GPA</p>
-        </article>
-      </div>
-      <div class="panel job">
-        <header><h3>Outside class</h3></header>
-        <ul class="did">
-          <li><b>Generative AI Club</b><span>Founder and president. It grew to about 200 active members, with hands-on workshops.</span></li>
-          <li><b>Teaching kids to code</b><span>Instructor at Wize Computing Academy in 2022. Pre-teens are still the hardest audience I’ve had.</span></li>
-          <li><b>Studied</b><span>Machine learning, natural language processing, artificial intelligence, databases, operating systems, computer networks and network security.</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="ride" aria-hidden="true"></section>
-
-    <section class="block" id="about">
-      <h2>About</h2>
-      <div class="panel about">
-        <figure class="media"><img src="assets/img/portrait.webp" width="1000" height="1250" alt="Tejas in a navy and amber jacket above a river at dusk" loading="lazy"></figure>
-        <div class="prose">
-          <p class="big">I like the part of a project where someone tells you what’s annoying them.</p>
-          <p>Most of what I’ve built started that way. I ask, I watch how people work, and then I build the thing that makes it stop.</p>
-          <p>I think AI should show its work: where an answer came from, how sure it is, and when to fetch a person. It’s how I build at SignaPay, and how the assistant on this page behaves.</p>
-          <p>When I’m not building, I’m on a snowboard, or sitting next to one.</p>
-          <dl class="tools" id="tools">
-            <div><dt>AI</dt><dd>Claude, OpenAI, embeddings, retrieval, evaluation, PyTorch, TensorFlow</dd></div>
-            <div><dt>Languages</dt><dd>TypeScript, Python, SQL, Java, Luau</dd></div>
-            <div><dt>Systems</dt><dd>Bun, Node, FastAPI, Postgres, Redis, Elasticsearch, RabbitMQ, Kafka, AWS, Docker, Kubernetes</dd></div>
-            <div><dt>Interface and 3D</dt><dd>React, React Native, Three.js, Unity, Blender</dd></div>
-          </dl>
+        <header class="cat" id="games"><h3>Games and 3D</h3></header>
+        <div class="work">
+          <article class="toy" id="robot">
+            <div class="stage"><img src="assets/media/robot.webp" width="1280" height="800" alt="A chrome robot with tank treads on its back" loading="lazy"><canvas id="mech" tabindex="0" role="img" aria-label="3D robot that folds into a tank. Drag, or use the left and right arrow keys, to turn it."></canvas></div>
+            <div class="under"><div><h4>Robot to tank</h4><p class="meta">3D model and rig for a Roblox game, with 50 moving parts</p><div class="prose"><p>Drag it to look around. Every joint is real, so nothing gets swapped out halfway through the transformation. I directed a team of AI agents that modelled it in code, then textured and rigged it to run in the game.</p></div></div><button class="btn" id="shift" type="button">Transform</button></div>
+          </article>
+          <article id="robocrash">
+            <figure class="media"><video src="assets/media/robocrash.mp4" width="1280" height="736" data-poster="assets/media/robocrash.jpg" muted loop playsinline preload="none" aria-label="RoboCrash opening: a red truck, then the game logo bolting itself together"></video></figure>
+            <div class="trio"><figure class="media"><video src="assets/media/haulvex.mp4" width="1280" height="736" data-poster="assets/media/haulvex.jpg" muted loop playsinline preload="none" aria-label="Haulvex changing from robot to truck and back"></video></figure><figure class="media"><video src="assets/media/vaunt.mp4" width="720" height="600" data-poster="assets/media/vaunt.jpg" muted loop playsinline preload="none" aria-label="Vaunt folding from robot to jet and back"></video></figure></div>
+            <h4>RoboCrash</h4><p class="meta">Roblox game in development. Luau, Blender.</p>
+            <div class="prose"><p>You launch a truck down a ramp and wreck it, the pieces get back up as a giant robot, and then it’s the city’s turn. I design the robots, animate the changes and write the game. It isn’t out yet, so this is footage from the build.</p></div>
+          </article>
+          <article class="wide" id="blackout">
+            <figure class="media phone shots" style="mask:none;display:block"><video src="assets/media/blackout.mp4" width="640" height="984" data-poster="assets/media/blackout.jpg" muted loop playsinline preload="none" aria-label="Two hands of blackjack played in the Blackout app"></video></figure>
+            <div class="text"><h4>Blackout</h4><p class="meta">React Native, Expo, TypeScript. Private repo.</p><div class="prose"><p>A blackjack app with nothing on the table but the cards. The rules live in their own package, so 59 tests can check them without opening the app. In this recording I lose a hand.</p></div></div>
+          </article>
         </div>
-      </div>
-      <div class="photos" id="photos" tabindex="0" role="group" aria-label="Photos">
-        <figure><img src="assets/img/snowboard.webp" width="800" height="1000" alt="Tejas sitting in the snow, strapped into a snowboard" loading="lazy"></figure>
-        <figure><img src="assets/img/dunes.webp" width="800" height="1000" alt="Tejas on sand dunes at sunset, scarf over his head" loading="lazy"></figure>
-        <figure><img src="assets/img/lake.webp" width="800" height="1000" alt="Tejas on a frozen lake below dark hills" loading="lazy"></figure>
-      </div>
-      <details class="panel everything" id="everything"><summary>Everything I’ve made, in one list</summary><div class="index"><table>
+
+        <header class="cat" id="build"><h3>Tools</h3></header>
+        <div class="work">
+          <article class="wide" id="tula-auth">
+            <div class="shots" tabindex="0" role="group" aria-label="Tula Auth screenshots"><img src="assets/media/auth-methods.webp" width="1280" height="800" alt="Dashboard page for turning sign-in methods on and off" loading="lazy"><img src="assets/media/auth-roles.webp" width="1280" height="800" alt="Dashboard page for roles and permissions" loading="lazy"><img src="assets/media/auth-audit.webp" width="1280" height="800" alt="Dashboard audit log" loading="lazy"></div>
+            <div class="text"><h4>Tula Auth</h4><p class="meta">Open source. TypeScript, Postgres, Swift, Kotlin.</p>
+              <div class="prose"><p>A login system you host yourself, as an alternative to Clerk and Auth0. It has passkeys, two-factor, social logins and single sign-on, and the user table stays in your own database. It’s an early release that you can try today.</p></div>
+              <button class="copy" type="button" data-copy="bunx create-tula@latest"><code>bunx create-tula@latest</code><span aria-live="polite">Copy</span></button>
+              <p class="row"><a href="https://tula-solutions.github.io/tula-auth-and-user-management/">Docs</a> <a href="https://github.com/Tula-Solutions/tula-auth-and-user-management">Source</a></p></div>
+          </article>
+          <article class="w6" id="work-orders"><figure class="still"><div class="media"><img src="assets/media/orders.webp" width="1280" height="800" alt="Work order list with status, priority and assigned technician" loading="lazy"></div></figure>
+            <h4>Work Orders</h4><p class="meta">FastAPI, React, Docker</p><div class="prose"><p>Takes a maintenance request from “it’s broken” to done. The server decides who can move what, so the interface can’t skip a step.</p><p><a href="https://github.com/tejaspinjala/work-order-management">Source</a></p></div></article>
+          <article class="w6" id="sorting"><figure class="still"><div class="media"><video src="assets/media/bubble.mp4" width="1280" height="720" data-poster="assets/media/bubble.jpg" muted loop playsinline preload="none" aria-label="Animated bubble sort with the running line of code highlighted"></video></div></figure>
+            <h4>Videos from code</h4><p class="meta">TypeScript, Remotion</p><div class="prose"><p>Explainer videos written as programs. Each bar moves because the highlighted line of code just ran.</p><p><a href="https://github.com/tejaspinjala/videos">Source</a></p></div></article>
+          <article class="w8" id="starter"><h4 style="margin-top:0">Starter API</h4><p class="meta">FastAPI, Supabase, Docker</p><div class="prose"><p>The parts every product needs before the interesting work starts: teams and roles, file uploads, notifications, feature flags, API keys and rate limits.</p><p><a href="https://github.com/tejaspinjala/starter-api-core">Source</a></p></div></article>
+        </div>
+      </section>
+    </div>
+
+    <section class="ride" data-act="lift" aria-hidden="true"></section>
+
+    <div class="page">
+      <section class="block" id="research">
+        <h2>Research</h2>
+        <article class="work" id="sylvie" style="row-gap:1.4rem;margin-bottom:clamp(3rem,6vw,5rem)">
+          <figure class="w7"><div class="media" style="background:none"><img src="assets/media/sylvie.webp" width="842" height="643" alt="Sylvie in the virtual classroom, correcting a learner's answer in a chat window" loading="lazy"></div><figcaption>Sylvie correcting an answer, as seen in the headset</figcaption></figure>
+          <div class="w5"><h3>Can a VR tutor beat Duolingo?</h3><p class="meta">User study, 2024. Unity, Meta Quest, Convai.</p>
+            <div class="prose" style="margin-top:.8rem"><p>I led a team of four that built Sylvie, an AI teacher in a VR classroom. 22 people took the same French lesson, half with her and half on Duolingo.</p><p>Duolingo scored slightly higher, though not by a statistically significant amount. What did change was that people in the headset practised out loud without being asked, while the Duolingo group mostly stayed quiet.</p></div>
+            <figure class="chart"><figcaption>Average quiz score</figcaption><table><thead><tr><th scope="col">Quiz</th><th scope="col">Group</th><th scope="col">Score</th></tr></thead><tbody><tr><th scope="row" rowspan="2">Same day</th><td>Duolingo</td><td><i style="--v:91"></i>91%</td></tr><tr class="ours"><td>Sylvie</td><td><i style="--v:83"></i>83%</td></tr><tr><th scope="row" rowspan="2">5–7 days on</th><td>Duolingo</td><td><i style="--v:88"></i>88%</td></tr><tr class="ours"><td>Sylvie</td><td><i style="--v:81"></i>81%</td></tr></tbody></table></figure>
+            <p style="margin-top:1.2rem"><a href="assets/pdf/vr-language-study.pdf">Read the paper</a> <span style="color:var(--soft)">(9 pages, unpublished)</span></p></div>
+        </article>
+        <article class="item" id="cider"><header><h3>CIDER on Quest 3</h3><p>Research assistant, UT Dallas<br>Summer 2024</p></header><div class="prose"><p>CIDER lets people redesign a room together in mixed reality. I brought it to the Meta Quest 3, lining up its depth images, point clouds and 3D meshes at 98% accuracy, and made turning a real room into a virtual one 30% faster.</p></div></article>
+        <article class="item" id="healthcare"><header><h3>Healthcare prediction</h3><p>Undergraduate researcher, UT Dallas<br>Fall 2022</p></header><div class="prose"><p>I built predictive models on healthcare data, and the pipelines that gathered it from several sources. The models averaged 92% accuracy, with 86% precision and 85% recall.</p></div></article>
+        <article class="item" id="mirrormorph"><header><h3>MirrorMorph</h3><p>Team of five, 2024<br>GANs, Flask, React, AWS</p></header><div class="prose"><p>A previewer for cosmetic surgery. You upload a photo, paint over the part you’re thinking about, and the model redraws it. Changing the nose was easy compared with keeping the rest of you looking like you. We built on the open Barbershop model.</p><p><a href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs">Source and sample results</a></p></div></article>
+        <article class="item" id="sentiment"><header><h3>Reading a live chat’s mood</h3><p>Team of four, 2024<br>Kafka, Spark, TensorFlow</p></header><div class="prose"><p>YouTube live comments stream through Kafka into Spark, a neural network scores each one, and a dashboard charts the mood as it shifts. Our first two models were poor, and adding a single LSTM layer made the difference.</p><figure class="chart"><figcaption>Test accuracy</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>Simple RNN</td><td><i style="--v:8.2"></i>8%</td></tr><tr><td>Two-layer RNN</td><td><i style="--v:24.3"></i>24%</td></tr><tr class="ours"><td>RNN with LSTM</td><td><i style="--v:82.2"></i>82%</td></tr></tbody></table></figure></div></article>
+        <article class="item" id="mushrooms"><header><h3>Telling mushrooms apart</h3><p>Solo, 2025<br>scikit-learn, TensorFlow</p></header><div class="prose"><p>From a table of traits, a random forest separated edible from poisonous 99.9% of the time. Naming one of nine kinds from a photo was much harder, and the biggest network did worst.</p><figure class="chart"><figcaption>Validation accuracy, from a photo</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>EfficientNetV2S</td><td><i style="--v:31.5"></i>32%</td></tr><tr><td>My own CNN</td><td><i style="--v:40.6"></i>41%</td></tr><tr class="ours"><td>MobileNetV2</td><td><i style="--v:69"></i>69%</td></tr></tbody></table></figure></div></article>
+      </section>
+
+      <section class="block" id="education">
+        <h2>Education</h2>
+        <article class="item"><header><h3>UT Dallas</h3></header><dl class="facts" style="margin:0"><div><dt>Master of Science, Computer Science</dt><dd>Intelligent systems track. May 2025.</dd></div><div><dt>Bachelor of Science, Computer Science</dt><dd>May 2024.</dd></div><div style="grid-column:1/-1"><dt>Studied</dt><dd>Machine learning, natural language processing, artificial intelligence, databases, operating systems, computer networks and network security.</dd></div></dl></article>
+        <article class="item"><header><h3>Outside class</h3></header><div class="prose"><p>I founded the Generative AI Club at UT Dallas and ran it as president. It grew to about 200 active members, and we taught through hands-on workshops. Before that I taught pre-teens to code at Wize Computing Academy.</p></div></article>
+      </section>
+
+      <section class="block" id="about">
+        <h2>About</h2>
+        <div class="about">
+          <figure class="media"><img src="assets/img/portrait.webp" width="1120" height="1400" alt="Tejas in aviators and a grey t-shirt, with a city skyline behind" loading="lazy"></figure>
+          <div class="prose">
+            <p class="big">My favourite part of a project is when someone tells me what’s annoying them.</p>
+            <p>Most of what I’ve built started with that conversation. I ask, I watch how people work, and then I build something that makes the annoying part go away.</p>
+            <p>Outside work I snowboard, play cricket and lift. You’ve just scrolled past all three.</p>
+            <dl class="facts" id="tools"><div><dt>AI</dt><dd>Claude, OpenAI, embeddings, retrieval, evaluation, PyTorch, TensorFlow</dd></div><div><dt>Languages</dt><dd>TypeScript, Python, SQL, Java, Luau</dd></div><div><dt>Systems</dt><dd>Bun, Node, FastAPI, Postgres, Redis, Elasticsearch, RabbitMQ, Kafka, AWS, Docker, Kubernetes</dd></div><div><dt>Interface and 3D</dt><dd>React, React Native, Three.js, Unity, Blender</dd></div></dl>
+          </div>
+        </div>
+        <div class="photos" id="photos" tabindex="0" role="group" aria-label="Photos">
+          <figure><img src="assets/img/snowboard.webp" width="900" height="1200" alt="Tejas sitting in the snow, strapped into a snowboard" loading="lazy"></figure>
+          <figure><img src="assets/img/dunes.webp" width="900" height="1200" alt="Tejas on sand dunes at sunset, scarf over his head" loading="lazy"></figure>
+          <figure><img src="assets/img/lake.webp" width="900" height="1200" alt="Tejas on a frozen lake below dark hills" loading="lazy"></figure>
+        </div>
+        <details class="everything" id="everything"><summary>Everything in one list</summary><div class="index"><table>
         <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">In short</th><th scope="col">Proof</th></tr></thead>
         <tbody>
           <tr><td>2024 to now</td><th scope="row">SignaPay</th><td>Document AI and search for a payments company</td><td><a href="#signapay" aria-label="Read about it: SignaPay">Read about it</a></td></tr>
@@ -370,22 +237,23 @@
           <tr><td>2024</td><th scope="row">Live chat sentiment</th><td>Streaming comments scored as they arrive</td><td><a href="#sentiment" aria-label="Results: Live chat sentiment">Results</a></td></tr>
           <tr><td>2024</td><th scope="row">MirrorMorph</th><td>Cosmetic surgery previews with a GAN</td><td><a href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs" aria-label="Code: MirrorMorph">Code</a></td></tr>
           <tr><td>2024</td><th scope="row">Generative AI Club</th><td>Founded at UT Dallas, about 200 members</td><td><a href="#education" aria-label="About: Generative AI Club">About</a></td></tr>
-          <tr><td>2024</td><th scope="row">CIDER on Quest 3</th><td>Mixed reality room design, research assistant</td><td><a href="#cider" aria-label="Read about it: CIDER on Quest 3">Read about it</a></td></tr>
+          <tr><td>2024</td><th scope="row">CIDER on Quest 3</th><td>Mixed reality room design</td><td><a href="#cider" aria-label="Read about it: CIDER on Quest 3">Read about it</a></td></tr>
           <tr><td>2023 to 2024</td><th scope="row">KK Logics</th><td>Inventory features and a test pipeline</td><td><a href="#kklogics" aria-label="Read about it: KK Logics">Read about it</a></td></tr>
           <tr><td>2022</td><th scope="row">Healthcare models</th><td>Predictive models, undergraduate research</td><td><a href="#healthcare" aria-label="Read about it: Healthcare models">Read about it</a></td></tr>
         </tbody>
       </table></div></details>
-    </section>
+      </section>
+    </div>
 
-    <section class="ride" aria-hidden="true"></section>
+    <section class="ride last" data-act="moon" aria-hidden="true"></section>
 
     <section class="end" id="contact">
       <div>
         <h2>Tell me what’s annoying you.</h2>
         <p><a class="mail" href="mailto:tejas.pinjala@gmail.com">tejas.pinjala@gmail.com</a></p>
-        <div class="row"><a class="btn" href="hi/tejas-pinjala.vcf" download>Save my contact</a><a class="btn quiet" href="hi/">My card</a><a class="btn quiet" href="https://www.linkedin.com/in/tejaspinjala/">LinkedIn</a><a class="btn quiet" href="https://github.com/tejaspinjala">GitHub</a><a class="btn quiet" href="assets/pdf/Tejas-Pinjala-Resume.pdf">Résumé</a></div>
+        <div class="row"><a class="btn" href="hi/tejas-pinjala.vcf" download>Save my contact</a><a href="hi/">My card</a><a href="https://www.linkedin.com/in/tejaspinjala/">LinkedIn</a><a href="https://github.com/tejaspinjala">GitHub</a><a href="assets/pdf/Tejas-Pinjala-Resume.pdf">Résumé</a></div>
       </div>
-      <a class="qr" href="hi/"><img src="assets/img/qr.svg" width="160" height="160" alt="QR code for my contact card"><span>Scan for my card</span></a>
+      <a class="qr" href="hi/"><img src="assets/img/qr.svg" width="150" height="150" alt="QR code for my contact card"><span>Scan for my card</span></a>
     </section>
   </main>
 
@@ -393,11 +261,8 @@
     <header><img src="assets/img/avatar.webp" width="40" height="40" alt=""><p><b>Ask me anything</b><span>Answered by a small AI in your browser</span></p>
       <button type="button" id="ask-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
     <div class="log" id="log" aria-live="polite"></div>
-    <div class="chips" id="next"></div>
-    <form class="ask-bar" data-ask-form>
-      <input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Type a question" aria-label="Type a question">
-      <button class="btn" type="submit">Ask</button>
-    </form>
+    <div class="tries" id="next"></div>
+    <form class="ask-bar" data-ask-form><input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Type a question" aria-label="Type a question"><button class="btn" type="submit">Ask</button></form>
   </aside>
 
   <dialog id="big" aria-label="Screenshot"><form method="dialog"><p id="big-says"></p><button class="btn quiet">Close</button></form><div></div></dialog>
