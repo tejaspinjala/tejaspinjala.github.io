@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tejas Pinjala, software engineer</title>
-  <meta name="description" content="Tejas Pinjala is a software engineer in Dallas. I build AI you can trust with real work. Ask my page anything: a small AI in your browser answers and shows its source.">
+  <meta name="description" content="Tejas Pinjala is a software engineer in Dallas. I use AI to make slow work fast. Ask my page anything: a small AI in your browser answers and shows its source.">
   <meta name="theme-color" content="#0b1428">
   <meta property="og:title" content="Tejas Pinjala, software engineer">
-  <meta property="og:description" content="I build AI you can trust with real work. Ask my page anything.">
+  <meta property="og:description" content="I use AI to make slow work fast. Ask my page anything.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tejaspinjala.github.io/">
   <meta property="og:image" content="https://tejaspinjala.github.io/assets/img/og.jpg">
@@ -41,8 +41,8 @@
     <section class="hero" id="top">
       <h1><span>Tejas</span> <span>Pinjala</span></h1>
       <div class="lede">
-        <p>I build AI you can trust with real work.</p>
-        <p>Software developer at SignaPay in Dallas, where my AI saves dozens of hours of typing a day.</p>
+        <p>I use AI to make slow work fast.</p>
+        <p>I build tools that take the repetitive parts off people’s hands. Software developer at SignaPay, and creator of <a href="#tula-auth">Tula Auth</a>, an open-source login system.</p>
         <form class="ask-bar" data-ask-form><input type="text" name="q" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ask me anything" aria-label="Ask me anything"><button class="btn" type="submit">Ask</button></form>
         <p class="links"><a href="#work">Work</a><a href="https://github.com/tejaspinjala">GitHub</a><a href="https://www.linkedin.com/in/tejaspinjala/">LinkedIn</a><a href="assets/pdf/Tejas-Pinjala-Resume.pdf">Résumé</a><a href="mailto:tejas.pinjala@gmail.com">Email</a></p>
       </div>
@@ -91,6 +91,30 @@
     <div class="page" data-tint="#241d38">
       <section class="block" id="projects" style="padding-bottom:clamp(4.5rem,11vw,9rem)">
         <h2>Personal projects</h2>
+        <article class="tula" id="tula-auth">
+          <div>
+            <h3>Tula Auth</h3>
+            <p class="big">Sign-up and login for any app, with the accounts kept in your own database.</p>
+            <p>Most apps rent this from a company like Clerk or Auth0. Tula is free, open source and runs on your own server. It handles passwords, passkeys, social logins, two-step codes and company single sign-on, and it can bring your existing users across.</p>
+            <p class="row"><a class="btn" href="https://tula-solutions.github.io/tula-auth-and-user-management/playground/">Try it in your browser</a><a href="https://tula-solutions.github.io/tula-auth-and-user-management/">Docs</a><a href="https://github.com/Tula-Solutions/tula-auth-and-user-management">GitHub</a><a href="https://www.npmjs.com/org/tula-tech">npm</a></p>
+          </div>
+          <figure class="pairing"><pre tabindex="0" aria-label="Code that adds a sign-up screen"><code><b>import</b> { SignUp, TulaProvider }
+  <b>from</b> <i>'@tula-tech/react'</i>
+
+&lt;TulaProvider
+  publishableKey=<i>"tula_pk_dev_…"</i>
+  baseUrl=<i>"https://auth.example.com"</i>
+&gt;
+  &lt;SignUp /&gt;
+&lt;/TulaProvider&gt;</code></pre><img src="assets/media/tula-signup.webp" width="750" height="1328" alt="The sign-up screen that code produces, with a live password checklist" loading="lazy"></figure>
+          <div class="packages">
+            <h4>Nine packages on npm</h4>
+            <button class="copy" type="button" data-copy="bunx create-tula@latest"><code>bunx create-tula@latest</code><span aria-live="polite">Copy</span></button>
+            <ul><li><a href="https://www.npmjs.com/package/create-tula">create-tula</a><span>Starts a new project with everything set up</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/react">@tula-tech/react</a><span>Sign-up, login and account screens</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/nextjs">@tula-tech/nextjs</a><span>The same, for Next.js</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/core">@tula-tech/core</a><span>The engine, without the screens</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/admin">@tula-tech/admin</a><span>Manage users from your own server</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/cli">@tula-tech/cli</a><span>Run it, check it, and import users</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/mcp">@tula-tech/mcp</a><span>Lets AI assistants work with it</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/config">@tula-tech/config</a><span>Settings kept in your code</span></li><li><a href="https://www.npmjs.com/package/@tula-tech/contract">@tula-tech/contract</a><span>The shared rules every package follows</span></li></ul>
+            <p class="fine">Version 0.4, an early release. Apache 2.0.</p>
+          </div>
+        </article>
+
         <nav class="jump" aria-label="Project types"><a href="#ai">AI</a><a href="#games">Games and 3D</a><a href="#build">Tools</a></nav>
 
         <header class="cat" id="ai"><h3>AI</h3></header>
@@ -132,13 +156,6 @@
 
         <header class="cat" id="build"><h3>Tools</h3></header>
         <div class="work">
-          <article class="wide" id="tula-auth">
-            <div class="shots" tabindex="0" role="group" aria-label="Tula Auth screenshots"><img src="assets/media/auth-methods.webp" width="1280" height="800" alt="Dashboard page for turning sign-in methods on and off" loading="lazy"><img src="assets/media/auth-roles.webp" width="1280" height="800" alt="Dashboard page for roles and permissions" loading="lazy"><img src="assets/media/auth-audit.webp" width="1280" height="800" alt="Dashboard audit log" loading="lazy"></div>
-            <div class="text"><h4>Tula Auth</h4><p class="meta">Open source. TypeScript, Postgres, Swift, Kotlin.</p>
-              <div class="prose"><p>Login you host yourself, so your users’ data stays with you. You can try it today.</p></div>
-              <button class="copy" type="button" data-copy="bunx create-tula@latest"><code>bunx create-tula@latest</code><span aria-live="polite">Copy</span></button>
-              <p class="row"><a href="https://tula-solutions.github.io/tula-auth-and-user-management/">Docs</a> <a href="https://github.com/Tula-Solutions/tula-auth-and-user-management">Source</a></p></div>
-          </article>
           <article class="w6" id="work-orders"><figure class="still"><div class="media"><img src="assets/media/orders.webp" width="1280" height="800" alt="Work order list with status, priority and assigned technician" loading="lazy"></div></figure>
             <h4>Work Orders</h4><p class="meta">FastAPI, React, Docker</p><div class="prose"><p>Takes a repair from “it’s broken” to done, without skipping a step.</p><p><a href="https://github.com/tejaspinjala/work-order-management">Source</a></p></div></article>
           <article class="w6" id="sorting"><figure class="still"><div class="media"><video src="assets/media/bubble.mp4" width="1280" height="720" data-poster="assets/media/bubble.jpg" muted loop playsinline preload="none" aria-label="Animated bubble sort with the running line of code highlighted"></video></div></figure>

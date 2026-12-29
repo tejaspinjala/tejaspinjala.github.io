@@ -89,6 +89,11 @@ figcaption { margin-top: 0.55rem; font-size: 0.93rem; line-height: 1.45; color: 
 .jump { position: sticky; z-index: 3; top: calc(64px + env(safe-area-inset-top)); display: flex; gap: 1.6rem; margin: 0 calc(var(--edge) * -1); padding: 0 var(--edge); background: linear-gradient(90deg, transparent, var(--tint) var(--edge) calc(100% - var(--edge)), transparent); }
 .jump a { display: grid; place-items: center; min-height: 50px; color: var(--soft); text-decoration: none; }
 .jump a[aria-current] { font-weight: 640; color: var(--ink); box-shadow: inset 0 -2px 0 var(--hot); }
+.tula { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; margin-bottom: clamp(4rem, 8vw, 7rem); }
+.tula h3 { font-size: clamp(2rem, 4.4vw, 3.4rem); letter-spacing: -0.03em; } .tula .big { margin: 0.9rem 0 1.1rem; } .tula .big + p { max-width: 34rem; color: var(--soft); text-wrap: pretty; } .tula .row { gap: 0.5rem 1.4rem; margin-top: 1.6rem; } .tula .row a:not(.btn) { padding: 0.65rem 0; }
+.pairing { display: grid; grid-template-columns: 1fr 13.5rem; align-items: center; } .pairing pre { min-width: 0; margin-right: -2.5rem; padding: 1.6rem 3.6rem 1.6rem 1.4rem; overflow-x: auto; border-radius: var(--r); font: 0.86rem/1.75 ui-monospace, Menlo, monospace; background: oklch(0.15 0.02 275); } .pairing b { font-weight: 400; color: oklch(0.78 0.09 300); } .pairing i { font-style: normal; color: oklch(0.83 0.1 150); }
+.pairing img { position: relative; width: 100%; border-radius: 12px; box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.6); }
+.packages { grid-column: 1/-1; } .packages h4 { font-size: 1.35rem; font-weight: 640; letter-spacing: -0.012em; } .packages ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(1.5rem, 5vw, 4.5rem); padding: 0; list-style: none; } .packages li { display: grid; grid-template-columns: 11.5rem 1fr; gap: 1rem; align-items: baseline; border-top: 1px solid var(--rule); } .packages li a { padding: 0.7rem 0; font: 0.9rem ui-monospace, Menlo, monospace; } .packages li span { color: var(--soft); }
 .cat { margin: clamp(3rem, 7vw, 5.5rem) 0 clamp(1.6rem, 3vw, 2.4rem); }
 .cat h3 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); }
 .work { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: clamp(1rem, 2.4vw, 2.2rem); row-gap: clamp(3rem, 6vw, 5.2rem); }
@@ -151,6 +156,7 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
   .bar nav.open { visibility: visible; opacity: 1; } .bar nav a { place-items: center start; height: 50px; padding: 0; font-size: 1.15rem; border-top: 1px solid var(--rule); } .bar nav a:first-child { border: 0; }
   .bar:has(nav.open) { background: var(--paper); } .tools-bar { margin-right: -0.75rem; }
 }
+@media (max-width: 1100px) { .tula { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   :root { font-size: 16.5px; }
   h1 { margin-top: 4.2rem; font-size: min(16.9vw, 15vh); text-align: left; } h1 span { display: block; width: fit-content; }
@@ -158,6 +164,7 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
   .ride { height: 200lvh; } .ride.last { height: 135lvh; } .impact section { grid-template-columns: 1fr; }
   #net { height: 27rem; }
   .item, .about, .under, .facts { grid-template-columns: minmax(0, 1fr); } .under { justify-items: start; } .w7, .w5, .w6, .w4, .w8, .wide > .shots, .wide > .text { grid-column: span 12; } .wide { row-gap: 1.2rem; }
+  .tula, .packages ul { grid-template-columns: minmax(0, 1fr); } .pairing { grid-template-columns: minmax(0, 1fr); } .pairing pre { margin: 0 0 -1.4rem; padding: 1.2rem 1.1rem 2.6rem; font-size: 0.78rem; } .pairing img { width: 72%; margin: 0 auto; } .packages li { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 0.6rem; } .packages li a { padding: 0.7rem 0 0.1rem; }
   .trio { grid-template-columns: 1fr; } .trio .media:last-child video { height: auto; aspect-ratio: 720/600; } .stage { height: 23rem; }
   .index thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .index tr { display: grid; grid-template-columns: 1fr auto; padding: 0.7rem 0; border-top: 1px solid var(--rule); } .index tbody :is(td, th) { padding: 0; border: 0; } .index td:nth-child(1) { grid-area: 1/1; font-size: 0.92rem; } .index tbody th { grid-area: 2/1; } .index td:nth-child(3) { grid-area: 3/1; color: var(--soft); } .index td:last-child { grid-area: 1/2/4/3; align-self: center; padding-left: 1rem; } .index a { padding: 0.8rem 0; }
   .end { flex-direction: column; align-items: flex-start; justify-content: flex-end; } .qr { display: none; } /* they are already holding the phone */
