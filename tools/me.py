@@ -5,7 +5,7 @@ import numpy as np
 from skimage.measure import marching_cubes
 from sculpt import *
 WORK = sys.argv[1]; os.makedirs(WORK, exist_ok=True); rng = np.random.default_rng(4); interp = np.interp
-SKIN, HAIR, TEE, PANT = map(hexc, ('#8c5a3c', '#0b090a', '#8f8f98', '#1b1c21'))
+SKIN, HAIR, TEE, PANT, DENIM, HOOD, SNOW, BLACK, STITCH = map(hexc, ('#8c5a3c', '#0b090a', '#8f8f98', '#1b1c21', '#8b9b7c', '#2c1a20', '#c3b498', '#1c1d21', '#c9c3a0'))
 
 def dense(name, sdf, lo, hi, vox, colour):
     lo, hi = A(lo, float), A(hi, float); n = np.ceil((hi - lo) / vox).astype(int) + 1; ax = [lo[i] + np.arange(n[i]) * vox for i in range(3)]
@@ -148,13 +148,10 @@ for s in (-1, 1):
         return c
     lo = np.min([S_(s), W_(s) + f * .15], 0) - .08; hi = np.max([S_(s), W_(s) + f * .15], 0) + .08; part('arm' + side(s), arm, lo, hi, .0062, armc, AR(s), 6.)
     def glove(p, s=s, f=f, lat=lat, fw=fw):
-        w = W_(s); q = (p - w) @ np.stack([f, lat * -s, fw], 1); d = su(ell(q, (.045, 0, 0), (.066, .034, .054)), cap(q, (-.045, 0, 0), (.0, 0, 0), .046, .042), .02)
+        w = W_(s); q = (p - w) @ np.stack([f, lat * -s, fw], 1); d = su(ell(q, (.045, 0, 0), (.066, .034, .054)), cap(q, (-.035, 0, 0), (.0, 0, 0), .038, .040), .02)
         for k in range(4): d = np.minimum(d, su(cap(q, (.075, -.012, .034 - .023 * k), (.115, -.004, .034 - .023 * k), .0145), cap(q, (.115, -.004, .034 - .023 * k), (.112, .030, .030 - .021 * k), .0135), .004))
         return su(d, cap(q, (.02, 0, .045), (.075, .020, .060), .017), .010)
-    part('glove' + side(s), glove, W_(s) - .16, W_(s) + .17, .0075, lambda p, s=s, f=f: np.where((np.sin(((p - W_(s)) @ f) * 260) > .72)[:, None], hexc('#b6202a'), hexc('#ecebe6')) * (1 + .1 * noise(p, 60))[:, None], [AR(s)[2]])
-    def pad(p, s=s):
-        k, a = KN(s), AN(s); y, z = p[..., 1], p[..., 2] - np.interp(p[..., 1], [.09, .5, .66], [a[2], k[2], k[2] - s * .008]); cx = np.interp(y, [.05, .5, .70], [-.010, .018, .010]); rad = np.hypot((p[..., 0] - cx) / 1.0, z / 1.0) - np.interp(y, [.05, .30, .50, .72], [.078, .094, .104, .112]); rib = .008 * np.abs(np.sin(np.arctan2(z, p[..., 0] - cx) * 5.2)) ** .5; d = np.abs(rad - rib) - .013; d = sm(d, cx + .004 - p[..., 0], .010); d = sm(d, np.maximum(y - .705 + 4 * z ** 2, .035 + 3 * z ** 2 - y), .014); roll = np.min([box(p, (cx_, yy, k[2] + 0), (.05, .020, .098), .018) for cx_, yy in ((.095, .47), (.098, .515), (.093, .56))], 0); return su(d, np.maximum(roll, -(rad - .008)), .008)
-    part('pad' + side(s), pad, (-.05, .02, KN(s)[2] - .15), (.18, .73, KN(s)[2] + .15), .0085, lambda p: hexc('#eeece6') * (1 + .08 * noise(p, 40))[:, None] * (1 - .3 * ss(.006, .002, np.abs(np.modf(np.abs(p[:, 1]) / .055)[0] * .055 - .027)))[:, None], [LG(s)[1]])
+    part('mitt' + side(s), glove, W_(s) - .16, W_(s) + .17, .0085, lambda p: BLACK * (1 + .5 * noise(p, 60))[:, None], [AR(s)[2]])
 def pants(p):
     d = su(ell(p, (-.006, .925, 0), (.118, .105, .158)), ell(p, (-.045, .895, 0), (.095, .09, .150)), .04)
     for s in (-1, 1): d = su(d, su(cap(p, HP(s), KN(s), .098, .074), cap(p, KN(s), AN(s) + A([0, .02, 0]), .074, .060), .04), .035)
@@ -164,3 +161,65 @@ for s in (-1, 1):
     def shoe(p, s=s):
         q = p - A([-.012, 0, s * .128]); d = su(cap(q, (-.045, .055, 0), (.095, .045, s * .006), .044, .038), cap(q, (-.035, .07, 0), (0, .115, 0), .048, .050), .035); d = su(d, ell(q, (.125, .042, s * .008), (.055, .036, .044)), .02); d = np.maximum(d, .012 - q[..., 1]); return np.minimum(d, box(q, (.040, .016, s * .003), (.135, .016, .047), .015))
     part('shoe' + side(s), shoe, (-.13, -.01, s * .128 - .08), (.21, .19, s * .128 + .08), .0072, lambda p: np.where((p[:, 1] < .031)[:, None], hexc('#f4f3ef'), hexc('#dcdcda') * (1 + .15 * noise(p, 60))[:, None]), [LG(s)[2]])
+
+# ---------- snow clothes: hoodie under an open denim jacket, scarf, loose trousers, boots ----------
+def mixed(name, sdf, lo, hi, vox, segs, sharp=5.):
+    """Like part(), for things made of several materials: the nearest one owns the surface."""
+    def colour(v):
+        P = sdf(v); own = np.argmin([d for d, _ in P], 0); C = np.zeros_like(v)
+        for k, (_, c) in enumerate(P):
+            m = own == k
+            if m.any(): C[m] = c(v[m]) if callable(c) else c
+        return C
+    part(name, lambda p: np.min([d for d, _ in sdf(p)], 0), lo, hi, vox, colour, segs, sharp)
+def core(p):
+    d = su(ell(p, (.012, .33, 0), (.118, .2, .176)), ell(p, (.0, .1, 0), (.112, .19, .15)), .07); d = su(d, ell(p, (-.004, -.02, 0), (.116, .16, .158)), .06)
+    d = su(d, cap(p, (-.005, .455, -.145), (-.005, .455, .145), .066), .06)
+    return su(d, cap(p, (0, .47, 0), (.02, .6, 0), .07, .062), .05)
+def torso(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; c = core(p)
+    folds = .0045 * np.sin(y * 62 + 6 * noise(p, 9) + z * 9) * ss(.32, .05, y) + .006 * noise(p, 16) + .0016 * noise(p, 70)
+    hoodie = np.maximum(c - .004 + folds * .5, -.10 - y); hoodie = np.maximum(hoodie, y - .6)
+    hoodie = su(hoodie, np.maximum(torus(p, (-.0, -.075, 0), .13, .016, sq=(.86, 1.12)), -hoodie - .03), .01); hoodie = np.maximum(hoodie, -.062 - y)
+    hood = cut(ell(p, (-.075, .53, 0), (.085, .072, .135)), ell(p, (-.03, .585, 0), (.085, .07, .1)), .012)
+    strings = np.min([cap(p, (.115, .46, s * .032), (.147, .29, s * .03), .0042) for s in (-1, 1)], 0)
+    shell = np.maximum(c - .024 + folds, -(c - .006)); gap = .052 + .05 * ss(.1, -.02, y) + .03 * ss(.4, .52, y)
+    shell = cut(shell, np.maximum(np.abs(z + .008) - gap, .01 - x), .008); shell = np.maximum(shell, -.070 - y); shell = np.maximum(shell, y - .55)
+    band = np.maximum(np.maximum(c - .03, -(c - .012)), np.abs(y + .045) - .024); band = cut(band, np.maximum(np.abs(z + .008) - gap - .004, .01 - x))
+    col = np.minimum(*[cap(p, (.105, .455, s * .083), (-.02, .555, s * .112), .02, .024) for s in (-1, 1)]); col = np.maximum(su(col, cap(p, (-.075, .565, -.07), (-.075, .565, .07), .023), .05), -(np.linalg.norm(p[..., [0, 2]] - A([.0, 0]), axis=-1) - .085))
+    plac = np.min([np.maximum(np.abs(z + .008 - s * (gap + .014)) - .013, np.abs(c - .026) - .005) for s in (-1, 1)], 0); plac = np.maximum(plac, np.maximum(np.maximum(-.065 - y, y - .47), .02 - x))
+    flap = np.min([box(p, (.118, .35, s * .115), (.036, .017, .036), .008) for s in (-1, 1)], 0); flap = np.maximum(flap, np.abs(c - .028) - .006)
+    jacket = np.min([su(shell, band, .005), col, plac, flap], 0)
+    def denim(q):
+        y, z = q[:, 1], q[:, 2]; w = 1 + .16 * noise(q, 12) + .5 * noise(q, 170) + .3 * noise(q * A([1, .3, 1]), 90)
+        seam = np.maximum.reduce([ss(.0045, .0015, np.abs(y - .405 - .0 * z)), ss(.004, .0015, np.abs(y - .045)), ss(.004, .0015, np.abs(np.abs(z) - .155)) * ss(.4, .38, y)]); worn = ss(.02, .0, np.abs(y - .02)) * .3
+        return DENIM * (w * (1 + worn))[:, None] * (1 - .55 * seam[:, None]) + STITCH * .45 * seam[:, None]
+    wind = np.arctan2(z, x + .005); sc = np.min([torus((p - A([.012, .535 + .03 * k, 0])) @ A([[np.cos(t), np.sin(t), 0], [-np.sin(t), np.cos(t), 0], [0, 0, 1]]), (0, 0, 0), R, r_, sq=(1.05, 1.02)) for k, t, R, r_ in ((0, .32, .098, .034), (.9, .12, .085, .031), (1.5, .3, .078, .024))], 0)
+    sc = sc + .006 * np.sin(wind * 3 + y * 190) + .005 * noise(p, 30); knot = su(ell(p, (.115, .485, .045), (.034, .05, .036)), cap(p, (.128, .47, .05), (.137, .27, .075), .03, .034), .02); knot = np.maximum(knot, np.abs(p @ A([.99, 0, .12]) - .137 + (.485 - y) * .02) - .02) + .003 * np.sin(z * 170)
+    scarf = np.minimum(sc, knot)
+    def plaid(q):
+        yy, a = q[:, 1], np.arctan2(q[:, 2], q[:, 0] + .005); tail_ = (yy < .47) & (q[:, 0] > .1); u = np.where(tail_, q[:, 2] * 1.0, yy + .3 * q[:, 0]); w = np.where(tail_, yy, a * .085)
+        b = lambda t, per, d, o=0: (np.modf(np.abs(t / per + 40 + o))[0] < d) * 1.; k = np.clip(.42 * b(w, .088, .5) + .42 * b(u, .058, .5) + .1, 0, .94)
+        return (hexc('#e9e6df') * (1 - k[:, None]) + hexc('#23262f') * k[:, None]) * (1 + .3 * noise(q, 150))[:, None]
+    return [(scarf, plaid), (hoodie, lambda q: HOOD * (1 + .5 * noise(q, 80)[:, None])), (hood, HOOD * .9), (strings, hexc('#3b2830')), (jacket, denim)]
+UP = A([-.012, .950, 0])
+def coat(p):
+    P = torso(p - UP); P = [(d, (lambda q, c=c: c(q - UP)) if callable(c) else c) for d, c in P]; shell, denim = P[-1]
+    for s in (-1, 1):
+        L = np.linalg.norm(E_(s) - S_(s)); f = (W_(s) - E_(s)) / np.linalg.norm(W_(s) - E_(s)); t = (p - E_(s)) @ f; reach_ = np.linalg.norm(W_(s) - E_(s))
+        d = su(cap(p, S_(s), E_(s), .076, .062), cap(p, E_(s), W_(s), .062, .050), .03) + .006 * np.sin(t * 90 + 5 * noise(p, 14)) * ss(.13, .0, np.abs(t)) + .006 * noise(p, 20)
+        shell = su(shell, sm(d, t - reach_ + .004), .035); shell = np.minimum(shell, np.maximum(cap(p, E_(s), W_(s), .066, .055), np.abs(t - reach_ + .020) - .020))
+    return P[:-1] + [(shell, denim)]
+SP = [('pelvis', A([0, .97, -.03]), A([0, .97, .03]))]
+mixed('coat', coat, (-.22, .84, -.50), (.21, 1.60, .50), .0098, [('pelvis', A([0, .90, 0]), A([0, 1.02, 0])), ('chest', A([0, 1.14, 0]), A([0, 1.50, 0])), ('chest', A([0, 1.40, -.12]), A([0, 1.40, .12])), *AR(-1)[:2], *AR(1)[:2]], 4.)
+def baggy(p):
+    d = su(ell(p, (-.006, .925, 0), (.120, .110, .154)), ell(p, (-.045, .895, 0), (.100, .10, .148)), .04); y = p[..., 1]
+    for s in (-1, 1): d = su(d, su(cap(p, HP(s), KN(s), .108, .092), cap(p, KN(s), AN(s) + A([0, .10, 0]), .092, .088), .05), .035); d = su(d, box(p, (.01, .66, s * .208), (.055, .06, .020), .012), .012)
+    d = d + .008 * np.sin(y * 66 + 7 * noise(p, 8)) * ss(.38, .20, y) + .006 * np.sin(y * 50 + 6 * noise(p, 9)) * ss(.13, .03, np.abs(y - .50)) + .008 * noise(p, 12); d = d + .040 * ss(.86, .95, y); return sm(sm(d, .150 - y), y - .985)
+part('snow', baggy, (-.20, .13, -.27), (.19, 1.05, .27), .0115, lambda p: SNOW * (1 + .1 * noise(p, 9) + .22 * noise(p, 160))[:, None], SP + [*LG(-1)[:2], *LG(1)[:2]], 5.)
+for s in (-1, 1):
+    def boot(p, s=s):
+        q = p - A([-.012, 0, s * .128]); b = su(cap(q, (-.05, .062, 0), (.105, .050, 0), .056, .050), cap(q, (-.045, .08, 0), (-.012, .235, 0), .062, .066), .04); b = np.maximum(b, .012 - q[..., 1]); sole = box(q, (.028, .016, 0), (.130, .016, .058), .014)
+        lace = np.min([np.maximum(np.abs(b - .006) - .006, np.abs((q[..., 0] - x_) * k + (q[..., 1] - y_) * m) - .011) for x_, y_, k, m in ((.085, .075, .8, .6), (.02, .150, .55, .84))], 0)
+        return [(sole, hexc('#d9d4c8')), (b, lambda v: hexc('#2a2c31') * (1 + noise(v, 40))[:, None]), (lace, hexc('#565a63'))]
+    mixed('boot' + side(s), boot, (-.14, -.01, s * .128 - .09), (.18, .32, s * .128 + .09), .0085, [LG(s)[1], LG(s)[2]], 3.)

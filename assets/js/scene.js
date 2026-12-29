@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { clamp, lerp, smooth, makeRun, air } from './run.js';
+import { clamp, lerp, smooth, makeRun, air, JUMPS } from './run.js';
 import { createPost } from './post.js';
-import { makeHead } from './me.js';
+import { makeRider, makeBall, HIT } from './rider.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
 const TAU = Math.PI * 2;
-const HERO = -2.4; // radians the rider turns back toward you before dropping in
 const LAKE = 112; // metres; the last ridge runs down into it
 
 // Seeded so the mountain is the same mountain on every visit.
@@ -27,7 +26,7 @@ const DAY = [
 
 /* ---------- camera: metres behind, above and beside the rider; aim = metres ahead, tilt = metres above the snow there; yaw = swing round the rider, to face the light ---------- */
 const SHOTS = [
-  { p: 0, back: 12.5, up: 1.9, side: 3, aim: 60, tilt: 5.5, fov: 31, out: 1 },
+  { p: 0, back: 5.6, up: 1.25, side: 1.3, aim: 60, tilt: 2.7, fov: 31, out: 1 },
   { p: 0.07, back: 13, up: 4.5, side: 2, aim: 60, tilt: 7, fov: 46 },
   { p: 0.15, back: 10, up: 1.7, side: -5, aim: 14, tilt: 1.4, fov: 44 },
   { p: 0.195, back: 11, up: 2, side: -5.5, aim: 14, tilt: 1.4, fov: 44 },
@@ -40,13 +39,6 @@ const SHOTS = [
 ].map((k) => ({ out: 0, yaw: 0, ...k })); // out = look straight across the valley instead of along the run
 function between2(list, p) { const i = clamp(list.findIndex((k) => k.p > p) - 1, 0, list.length - 2), j = p >= 1 ? list.length - 2 : i; return [list[j], list[j + 1], smooth((p - list[j].p) / (list[j + 1].p - list[j].p))]; }
 
-function add(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], shadow = true) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(...pos); m.rotation.set(...rot);
-  m.castShadow = shadow; m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d'), t = new THREE.CanvasTexture(c);
@@ -215,7 +207,7 @@ function forest(uni, { ground, run }, count) {
   for (let i = 0, n = 0; n < count && i < count * 12; i++) {
     const d = between(850, run.length), p = run.point(d), off = (rnd() < 0.5 ? -1 : 1) * (26 + 420 * rnd() ** 1.7), x = p[0] + off, z = p[2] + between(-20, 20), y = ground(x, z);
     const steep = Math.hypot(ground(x + 6, z) - y, ground(x, z + 6) - y) / 6;
-    if (y < LAKE + 3 || (d > 2850 && rnd() < 0.93) || steep > 0.85 || rnd() > smooth((d - 850) / 700) * (0.35 + 0.65 * smooth(Math.sin(x * 0.021) + Math.cos(z * 0.017) + 0.6))) continue;
+    if (y < LAKE + 3 || (Math.abs(off) < 60 && d > 1640 && d < 1850) || (d > 2850 && rnd() < 0.93) || steep > 0.85 || rnd() > smooth((d - 850) / 700) * (0.35 + 0.65 * smooth(Math.sin(x * 0.021) + Math.cos(z * 0.017) + 0.6))) continue;
     data.push(x, y - 0.3, z, between(3.6, 9.5)); n++;
   }
   geo.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(data), 4)); geo.instanceCount = data.length / 4;
@@ -250,6 +242,26 @@ function track({ ground, run }) {
   return m;
 }
 
+// A night-session crowd either side of the second jump, under four towers of lights.
+function arena({ ground, run }) {
+  const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#1b1f2e', roughness: 1 }), steel = new THREE.MeshStandardMaterial({ color: '#30364a', roughness: 0.8 }), bulb = new THREE.MeshBasicMaterial({ color: C('#fff4da').multiplyScalar(8) }), at = [], tint = [];
+  const spot = (d, off) => { const [ax, , az] = run.point(d - 2), [bx, , bz] = run.point(d + 2), n = Math.hypot(bx - ax, bz - az), [x, , z] = run.point(d); return { x: x + (bz - az) / n * off, z: z - (bx - ax) / n * off, turn: Math.atan2(bx - ax, bz - az) }; };
+  const step = 4, rows = 7, seats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 9, step + 0.1), dark, 2 * rows * 42), m4 = new THREE.Matrix4(); let n = 0;
+  for (const s of [-1, 1]) for (let i = 0; i < 42; i++) for (let row = 0, d = 1666 + i * step; row < rows; row++) {
+    const { x, z, turn } = spot(d, s * (16 + row * 1.6)), front = spot(d, s * 16), y = Math.max(ground(x, z), ground(front.x, front.z)) + row * 0.66 + 0.6; seats.setMatrixAt(n++, m4.makeRotationY(turn).setPosition(x, y - 4.5, z));
+    for (let k = 0; k < 20; k++) { const p = spot(d + between(-step / 2, step / 2), s * (16 + row * 1.6 + between(-0.6, 0.4))); at.push(p.x, y + between(0.42, 0.6), p.z); const c = C(['#c8473a', '#4766b4', '#d8c8a4', '#6f7c9a', '#e6e2da', '#cf9238', '#3d4a63', '#7a4c6b'][Math.floor(rnd() * 8)]).multiplyScalar(between(0.35, 0.85)); tint.push(c.r, c.g, c.b); }
+  }
+  g.add(seats);
+  const person = canvasTex(64, 64, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(12, 30, 40, 40, 14); x.fill(); x.fillStyle = '#c99a78'; x.beginPath(); x.arc(32, 17, 12, 0, TAU); x.fill(); });
+  const crowd = new THREE.BufferGeometry(); crowd.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); crowd.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.add(new THREE.Points(crowd, new THREE.PointsMaterial({ size: 1.15, vertexColors: true, map: person, alphaTest: 0.5 })));
+  for (const [d, off] of [[1704, 32], [1704, -32], [1790, 32], [1790, -32]]) {
+    const { x, z } = spot(d, off), t = new THREE.Group(), [cx, , cz] = run.point(1748), y = ground(x, z); t.position.set(x, y, z); t.lookAt(cx, y, cz); g.add(t);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 27, 8), steel); pole.position.y = 13; t.add(pole);
+    for (let i = 0; i < 24; i++) { const l = new THREE.Mesh(new THREE.CircleGeometry(0.42, 14), bulb); l.position.set((i % 6 - 2.5) * 1.1, 24.5 + Math.floor(i / 6) * 1.1, 0.7); t.add(l); }
+  }
+  g.traverse((o) => { o.frustumCulled = false; }); return g;
+}
+
 function snowfall(uni) {
   const n = 900, p = new Float32Array(n * 3).map(rnd), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: uni,
@@ -274,66 +286,6 @@ function powder() {
   return m;
 }
 
-/* ---------- the rider: sculpted by tools/rider.py, posed here ---------- */
-async function makeRider() {
-  const root = new THREE.Group(), body = new THREE.Group(), upper = new THREE.Group(), head = new THREE.Group(), arms = [-1, 1].map((s) => { const a = new THREE.Group(); a.position.set(0, 0.45, s * 0.175); upper.add(a); return a; });
-  root.add(body); body.add(upper); upper.add(head); upper.position.set(-0.05, 0.86, 0); head.position.set(0.035, 0.7, 0);
-  const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, envMapIntensity: 0.8 });
-  const file = await fetch('assets/world/rider.dat'), raw = await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(raw).getUint32(0, true);
-  for (const { group, verts, tris, lo, size, at } of JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)))) {
-    let o = 4 + n + at; const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint16Array(raw, o, verts * 4), 4), 3, 0, true)); o += verts * 8;
-    g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(raw, o, verts * 4), 4), 3, 0, true)); o += verts * 4;
-    // vertex colours are stored in sRGB; three expects linear
-    const c = new Uint8Array(raw, o, verts * 4), lin = new Uint16Array(verts * 4); for (let i = 0; i < c.length; i++) lin[i] = (c[i] / 255) ** (i % 4 === 3 ? 1 : 2.2) * 65535; g.setAttribute('color', new THREE.BufferAttribute(lin, 4, true)); o += verts * 4;
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw, o, tris * 3), 1));
-    const m = new THREE.Mesh(g, cloth); m.position.set(...lo); m.scale.set(...size); m.frustumCulled = false;
-    ({ upper, body, armL: arms[0], armR: arms[1] })[group].add(m);
-  }
-
-  // the same head I bat and lift with
-  const face = await makeHead(); face.scale.setScalar(1.2); face.position.set(-0.012, 0.03, 0); head.add(face);
-
-  // board: teal topsheet with my name, tips turned up
-  const L = 0.86, w = 0.155, lacquer = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08, ...o });
-  const sheet = canvasTex(256, 1400, (x, W, H) => {
-    x.fillStyle = '#1fa39b'; x.fillRect(0, 0, W, H); x.fillStyle = '#17817f'; for (let i = -4; i < 14; i++) { x.beginPath(); x.moveTo(0, i * 130); x.lineTo(W, i * 130 - 150); x.lineTo(W, i * 130 - 95); x.lineTo(0, i * 130 + 55); x.fill(); }
-    x.save(); x.translate(W / 2, H / 2); x.rotate(-Math.PI / 2); x.fillStyle = '#f3f1ea'; x.font = '900 190px Archivo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TEJAS', 0, 12); x.restore();
-  });
-  const deck = new THREE.BoxGeometry(2, 0.024, 2, 8, 1, 72), dp = deck.attributes.position, edge = lacquer({ color: '#15676b' });
-  for (let i = 0; i < dp.count; i++) {
-    const t = dp.getZ(i), z = L * (1.5 * t - 0.5 * t ** 3), past = Math.abs(z) - (L - w), half = past > 0 ? Math.sqrt(Math.max(0, w * w - past * past)) : w * (0.93 + 0.07 * (z / (L - w)) ** 2);
-    dp.setXYZ(i, dp.getX(i) * half, dp.getY(i) + 0.022 + Math.max(0, Math.abs(z) - 0.6) ** 2 * 2.2, z);
-  }
-  deck.computeVertexNormals(); add(body, deck, [edge, edge, lacquer({ map: sheet }), edge, edge, edge]);
-
-  // the scarf ends stay loose, so the wind can have them
-  const plaid = canvasTex(128, 512, (x) => {
-    x.fillStyle = '#e9e6df'; x.fillRect(0, 0, 128, 470); x.fillStyle = 'rgba(30,33,43,.72)'; for (let y = -10; y < 470; y += 92) x.fillRect(0, y, 128, 46); x.fillRect(14, 0, 34, 470); x.fillRect(82, 0, 34, 470);
-    for (let i = 0; i < 42; i++) { x.strokeStyle = i % 3 ? '#d9d6cf' : '#3a3d48'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(i * 3.1, 468); x.lineTo(i * 3.1 + Math.sin(i * 7) * 4, 498 + (i * 13) % 14); x.stroke(); }
-  });
-  const wool = new THREE.MeshStandardMaterial({ map: plaid, roughness: 1, side: THREE.DoubleSide, alphaTest: 0.35 });
-  const tails = [[-0.075, 0.55, 0.075, 0.66], [-0.09, 0.545, -0.02, 0.5]].map(([x, y, z, len]) => { const g = new THREE.PlaneGeometry(0.15, len, 4, 18).translate(0, -len / 2, 0), m = add(upper, g, wool, [x, y, z]); m.frustumCulled = false; return { p: g.attributes.position, g, base: g.attributes.position.array.slice(), len, off: z * 20 }; });
-  root.scale.setScalar(1.12);
-  return {
-    root, body,
-    pose(t, speed, lean, crouch, look, wave = 0) {
-      upper.position.y = 0.86 - crouch * 0.1; upper.rotation.z = -crouch * 0.3 - 0.04 + Math.sin(t * 1.7) * 0.012;
-      upper.rotation.y = speed * 0.4;
-      arms.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.x = s * (-0.05 - speed * 0.5 + Math.sin(t * 1.7 + i) * 0.03) - lean * 0.4; a.rotation.z = speed * 0.15; });
-      arms[1].rotation.x += wave * (-1.9 + Math.sin(t * 7) * 0.28); // at the lake: hello
-      head.rotation.y = lerp(look.y, 1.05, speed); head.rotation.z = lerp(look.x, 0.05, speed);
-      for (const { p, g, base, len, off } of tails) {
-        for (let i = 0; i < p.count; i++) {
-          const x = base[i * 3], k = -base[i * 3 + 1] / len, wave = Math.sin(t * (3 + speed * 9) + off - k * 6) * k, curl = Math.sin(x * 26 + k * 4 + t * 2) * 0.016 * (0.4 + k);
-          p.setXYZ(i, x * (1 - 0.25 * k) - k * 0.13 + wave * 0.05 + curl, base[i * 3 + 1] * (1 - speed * 0.72), k * speed * 0.7 + wave * (0.03 + speed * 0.12) + k * 0.04 + curl);
-        }
-        p.needsUpdate = true; g.computeVertexNormals();
-      }
-    },
-  };
-}
-
 /* ---------- */
 export async function createScene(canvas, { reduced, drawName }) {
   const small = matchMedia('(max-width: 860px)').matches;
@@ -355,7 +307,7 @@ export async function createScene(canvas, { reduced, drawName }) {
   };
   const key = new THREE.DirectionalLight('#fff', 1), fill = new THREE.HemisphereLight('#fff', '#fff', 1);
   const lamp = new THREE.DirectionalLight('#ffdcb0', 0); // a little warm light from the camera at night, so the rider never turns into a cut-out
-  scene.add(lamp, air_, world.mesh, water, forest(uni, world, small ? 2600 : 6500), trail, rider.root, spray, key, fill);
+  const crowd = arena(world), ball = makeBall(); scene.add(crowd, ball, lamp, air_, world.mesh, water, forest(uni, world, small ? 2600 : 6500), trail, rider.root, spray, key, fill);
   if (!reduced) scene.add(snowfall(uni));
 
   const RIDE = Math.min(run.length - 120, 3300);
@@ -363,22 +315,34 @@ export async function createScene(canvas, { reduced, drawName }) {
   const up = V(0, 1, 0), empty = new THREE.Scene(), eye = V(), aim = V(), ptr = { x: 0, y: 0 }, look = { x: 0, y: 0 };
 
   // The whole page is one number, j. Each whole step is a gap between two sections:
-  // 0-1 the drop-in and the first flip · 1-2 the second flip, then cricket · 2-3 the ball becomes a plate, then the lift · 3-4 the plate becomes the moon.
-  const SNOW = [2.6, 2.7, 2.9], LEATHER = [0.36, 0.018, 0.024], MOON = [1.5, 1.7, 2.3], burst = (k, a, b, c) => smooth((k - a) / (b - a)) * (1 - smooth((k - b) / (c - b)));
+  // 0-1 folded arms, onto the board, first flip · 1-2 second flip: catch the bat, hit the ball · 2-3 the ball becomes a plate, then the lift · 3-4 the plate becomes the moon.
+  const LEATHER = [0.36, 0.018, 0.024], MOON = [1.5, 1.7, 2.3], burst = (k, a, b, c) => smooth((k - a) / (b - a)) * (1 - smooth((k - b) / (c - b)));
+  const { at: LIP, len: LEN } = JUMPS[1], IMPACT = LIP + LEN * HIT, SMACK = 0.6, down = (m) => (m - 4) / RIDE;
   function stage(v) {
-    if (v < 1) return { p: lerp(0, 0.215, clamp(v / 0.82)) }; // land before the page slides over
+    if (v < 1) { const late = w < h ? 0.2 : 0; return { hop: clamp((v - 0.02 - late) / 0.26), p: 0.215 * clamp((v - 0.26 - late) / (0.6 - late)) ** 1.35 }; } // on a phone, wait for the words to clear
     const k = v % 1, i = Math.min(3, Math.floor(v));
     if (v >= 4) return { p: 1, moon: 0 };
-    if (i === 1) return k < 0.32 ? { p: lerp(0.492, 0.546, k / 0.32), flood: [...SNOW, burst(k, 0.25, 0.32, 0.41)] } : { set: 'cricket', t: (k - 0.32) / 0.68, flood: [...SNOW, burst(k, 0.25, 0.32, 0.41)] };
-    if (i === 2) return k < 0.2 ? { set: 'cricket', t: 1 + k / 0.2, flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] } : { set: 'gym', t: (k - 0.2) / 0.8, flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] };
+    if (i === 1) return { act: k, p: down(k < 0.14 ? lerp(LIP - 50, LIP, k / 0.14) : k < SMACK ? lerp(LIP, IMPACT, (k - 0.14) / (SMACK - 0.14)) : IMPACT + 9 * smooth((k - SMACK) / 0.4)) };
+    if (i === 2) return k < 0.2 ? { act: 1 + k / 0.2, p: down(IMPACT + 9), flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] } : { set: 'gym', t: (k - 0.2) / 0.8, flood: [...LEATHER, burst(k, 0.13, 0.2, 0.29)] };
     return k < 0.2 ? { set: 'gym', t: 1 + k / 0.2, flood: [...MOON, burst(k, 0.14, 0.2, 0.32)] } : { p: lerp(0.9, 1, smooth((k - 0.2) / 0.8)), moon: 1 - smooth((k - 0.22) / 0.55), flood: [...MOON, burst(k, 0.14, 0.2, 0.32)] };
   }
-  const sets = {}; let hidden = false, j = 0;
-  const others = () => (sets.loading ??= import('./sets.js').then(async ({ cricket, gym }) => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; for (const [k, make] of [['cricket', cricket], ['gym', gym]]) { const s = await make(renderer); await renderer.compileAsync(s.scene, s.cam); sets[k] = s; } }).catch((e) => console.warn('Could not load the other scenes', e)));
+  const sets = {}; let hidden = false, stale = false, j = 0; const veil = [0, 0, 0, 0]; // colour and strength of the haze a page is read against
+  const others = () => (sets.loading ??= import('./gym.js').then(async ({ gym }) => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; const s = await gym(renderer); await renderer.compileAsync(s.scene, s.cam); sets.gym = s; if (hidden) paint(0); }).catch((e) => console.warn('Could not load the gym', e)));
+
+  // Put the rider at d metres; returns what the camera and the pose need.
+  function seat(d) {
+    const [x, z] = run.rider(d), [x1, z1] = run.rider(d - 1.5), [x2, z2] = run.rider(d + 1.5), jump = air(d), y = ground(x, z);
+    rider.root.position.set(x, y + jump.y + 0.02, z);
+    rider.root.rotation.set(Math.atan2(ground(x2, z2) - ground(x1, z1), Math.hypot(x2 - x1, z2 - z1)), Math.PI + Math.atan2(x2 - x1, z2 - z1) + 2.5 * smooth((p - 0.965) / 0.035), 0, 'YXZ');
+    rider.body.rotation.set(jump.spin, 0, lean * 0.9); rider.body.position.set(0, 0.7 - 0.7 * Math.cos(jump.spin), -0.7 * Math.sin(jump.spin)); rider.body.updateMatrix();
+    return { x, y, z, jump, bend: (Math.atan2(x2 - x, z2 - z) - Math.atan2(x - x1, z - z1)) * 3.2, flip: d > LIP && d < LIP + LEN ? (d - LIP) / LEN : -1, travel: V(x2 - x1, 0, z2 - z1).normalize() };
+  }
+  let smack; // where bat meets ball, worked out once from the pose itself
+  const meet = () => { if (!smack) { const l = lean; lean = 0; seat(IMPACT); rider.pose({ t: 0, speed: 0.5, lean: 0, crouch: 0.6, look, jump: HIT }); smack = rider.sweet(); lean = l; } return smack; };
 
   function paint(dt) {
     j = !dt || Math.abs(to - j) > 0.7 ? to : j + (to - j) * (1 - Math.exp(-dt * 6)); const now = stage(j);
-    if (now.set) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; others(); const s = sets[now.set]; if (s) { s.update(now.t, w, h, reduced ? 0 : t); post.render(s.scene, s.cam, { toSun: up, power: 0, speed: 0, subject: s.subject, flood: now.flood }); } else post.render(empty, cam, { toSun: up, power: 0, speed: 0, subject: eye, flood: [...(now.flood ?? SNOW).slice(0, 3), 1] }); return; }
+    if (now.set) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; others(); const s = sets[now.set]; if (s) { s.update(now.t, w, h, reduced ? 0 : t); post.render(s.scene, s.cam, { toSun: up, power: 0, speed: 0, subject: s.subject, flood: now.flood, veil }); } else post.render(empty, cam, { toSun: up, power: 0, speed: 0, subject: eye, flood: [...(now.flood ?? LEATHER).slice(0, 3), 1], veil }); return; }
     const old = d, cut_ = Math.abs(now.p - p) > 0.08; p = now.p; d = 4 + p * RIDE; if (cut_ && dt) { speed = 0; lean = 0; }
     speed += (clamp(cut_ ? 0 : Math.abs(d - old) / Math.max(dt, 0.008) / 45) - speed) * (dt ? 1 - Math.exp(-dt * 6) : 1);
     const [a, b, f] = between2(DAY, p);
@@ -388,13 +352,10 @@ export async function createScene(canvas, { reduced, drawName }) {
     uni.uMix.value.copy(f < 0.5 ? a.mix : b.mix).multiplyScalar(a.dir === b.dir ? 1 : smooth(swing)); uni.uSunDir.value.copy(world.sun[f < 0.5 ? a.dir : b.dir]);
     for (const [k, n] of [['power', 'uPower'], ['amb', 'uAmb'], ['mist', 'uMist'], ['stars', 'uStars']]) uni[n].value = lerp(a[k], b[k], f);
 
-    const [x, z] = run.rider(d), [x1, z1] = run.rider(d - 1.5), [x2, z2] = run.rider(d + 1.5), jump = air(d), y = ground(x, z), go = smooth((d - 8) / 40) * (0.35 + 0.65 * speed);
-    const bend = (Math.atan2(x2 - x, z2 - z) - Math.atan2(x - x1, z - z1)) * 3.2; lean += (clamp(bend, -0.6, 0.6) - lean) * (dt ? 1 - Math.exp(-dt * 8) : 1);
-    rider.root.position.set(x, y + jump.y + 0.02, z);
-    rider.root.rotation.set(Math.atan2(ground(x2, z2) - ground(x1, z1), Math.hypot(x2 - x1, z2 - z1)), Math.PI + Math.atan2(x2 - x1, z2 - z1) + HERO * (1 - smooth((d - 8) / 40)) + 2.5 * smooth((p - 0.965) / 0.035), 0, 'YXZ');
-    rider.body.rotation.set(jump.spin, 0, lean * 0.9); rider.body.position.set(0, 0.7 - 0.7 * Math.cos(jump.spin), -0.7 * Math.sin(jump.spin));
+    const act = now.act ?? -1, hit = act < 0 ? null : meet(); if (act >= 0) lean = 0;
+    const { x, y, z, jump, bend, flip, travel } = seat(d), go = smooth((d - 8) / 40) * (0.35 + 0.65 * speed); lean += (clamp(bend, -0.6, 0.6) * (act < 0) - lean) * (dt ? 1 - Math.exp(-dt * 8) : 1);
     look.y += (clamp(0.1 + ptr.x * 0.8, -0.9, 0.9) - look.y) * Math.min(1, dt * 6); look.x += (-ptr.y * 0.3 - look.x) * Math.min(1, dt * 6);
-    rider.pose(t, go, lean, 0.25 + go * 0.6 + (jump.y ? 0.35 : 0), look, smooth((p - 0.97) / 0.03) * (1 - go));
+    crowd.visible = p > 0.44 && p < 0.62;
     uni.uRider.value.copy(rider.root.position);
     if (dt && !reduced) { if (!jump.y) spray.puff(rider.root.position, -Math.sign(lean) || 1, Math.round(speed * 9 * (0.3 + Math.abs(lean) * 2.2))); spray.step(dt); }
     spray.material.uniforms.uTint.value.copy(uni.uFill.value).lerp(uni.uSun.value, 0.5).multiplyScalar(0.6 + uni.uPower.value * 0.22);
@@ -411,19 +372,34 @@ export async function createScene(canvas, { reduced, drawName }) {
       aim.x = eye.x + Math.sin(turn) * far; aim.z = eye.z + Math.cos(turn) * far;
     }
     eye.x += ptr.x * 0.5 + (reduced ? 0 : Math.sin(t * 0.31) * 0.12); eye.y += -ptr.y * 0.25 + (reduced ? 0 : Math.sin(t * 0.23) * 0.06);
+    // The second flip is shot side-on from close by, then the camera goes after the ball.
+    let near = 0.3; ball.visible = act > 0.28;
+    if (act >= 0) {
+      const chest = V(1, 0, 0).applyEuler(rider.root.rotation).setY(0).normalize(), tall = clamp(1.3 - w / h, 0, 0.9), mid = rider.root.position.clone().addScaledVector(up, 0.85), close = smooth((act - 0.02) / 0.13);
+      const from = mid.clone().addScaledVector(chest, 6.4 + tall * 2.6).addScaledVector(travel, lerp(2.6, 1.1, act)); from.y = Math.max(ground(from.x, from.z) + 0.9, mid.y - 0.9); eye.lerp(from, close); aim.lerp(mid, close);
+      const k = clamp((act - 0.28) / (SMACK - 0.28)), f = clamp((act - SMACK) / (1 - SMACK)) ** 1.25, grow = 1.7 + 6.3 * smooth((act - 0.7) / 0.18), size_ = 0.036 * grow;
+      ball.position.copy(hit); if (k < 1) ball.position.addScaledVector(travel, 21 * (1 - k)).addScaledVector(up, -5 * (1 - k) + 5 * k * (1 - k)); else ball.position.addScaledVector(travel, 25 * f).addScaledVector(up, 17 * f - 2 * f * f).addScaledVector(chest, -5 * f);
+      ball.scale.setScalar(grow); ball.rotation.set(0.35, (k < 1 ? k * 14 : 14 + f * 9) + t * 0.25, 0.5 + f * 3);
+      const chase = smooth((act - SMACK - 0.03) / 0.26), dive = smooth(act - 1), gone = lerp(lerp(26, 9, smooth((act - 0.8) / 0.2)), 1.06, dive) * size_ * (1 + tall * 0.7 * (1 - dive));
+      aim.lerp(ball.position, Math.max(chase, 0.8 * smooth((act - SMACK) / 0.14))); eye.lerp(V().addScaledVector(travel, -0.62).addScaledVector(up, -0.42).addScaledVector(chest, 0.6).normalize().multiplyScalar(gone).add(ball.position), chase ** 1.5);
+      if (chase > 0.9) near = Math.min(0.3, Math.max(0.002, (eye.distanceTo(ball.position) - size_) * 0.4));
+    }
     // coming out of the plate, the first thing you see is the moon
     if (now.moon) { const far = aim.distanceTo(eye), look_ = aim.clone().sub(eye).normalize().lerp(uni.uSunDir.value, now.moon).normalize(); aim.copy(eye).addScaledVector(look_, far); }
-    cam.position.copy(eye); cam.lookAt(aim); cam.rotateZ(-lean * 0.05 * speed); cam.fov = lerp(s('fov') + portrait * 16 + speed * 5, 7, (now.moon ?? 0) ** 3); cam.updateProjectionMatrix();
+    if (now.hop < 1) rider.root.rotation.x *= smooth((now.hop - 0.1) / 0.5); // stand up straight, then settle onto the slope
+    rider.root.updateMatrixWorld(true); // posed after the camera, because at the top I look straight at it
+    rider.pose({ t, speed: act < 0 ? go : 0.5, lean, crouch: 0.25 + go * 0.6 + (jump.y ? 0.35 : 0), look, wave: smooth((p - 0.97) / 0.03) * (1 - go), hop: now.hop ?? 1, viewer: rider.root.worldToLocal(eye.clone()), jump: act < 0 ? -1 : flip });
+    cam.position.copy(eye); cam.lookAt(aim); cam.rotateZ(-lean * 0.05 * speed); cam.fov = lerp(s('fov') + portrait * 16 + speed * 5, 7, (now.moon ?? 0) ** 3); if (act >= 0) cam.fov = lerp(cam.fov, 36, smooth(act / 0.12)); cam.near = near; cam.updateProjectionMatrix();
     uni.uCloud.value = Math.min(world.top * 0.36, eye.y - 190); uni.uTime.value = t;
     uni.uNameY.value = -scroll / h * 0.55; uni.uNameA.value = 1 - smooth((scroll / h - 0.25) / 0.5);
     key.position.copy(rider.root.position).addScaledVector(uni.uSunDir.value, 20); key.target = rider.root; key.color.copy(uni.uSun.value); key.intensity = uni.uPower.value * 1.15;
-    lamp.position.copy(eye); lamp.target = rider.root; lamp.intensity = uni.uStars.value * 1.6;
+    lamp.position.copy(eye); lamp.target = rider.root; lamp.intensity = uni.uStars.value * 1.6 + (act >= 0) * 1.3 + (1 - (now.hop ?? 1)) * 1.9;
     fill.color.copy(uni.uFill.value).lerp(uni.uLow.value, 0.35); fill.groundColor.copy(uni.uFill.value); fill.intensity = 0.35 + uni.uAmb.value * 0.85 + uni.uStars.value * 1.5;
     if (Math.floor(p * 20) !== envAt) { envAt = Math.floor(p * 20); relight(); }
     if (pulse >= 0) { pulse += dt / (plan ? 2.6 : 2); uni.uScan.value = 6 + 15000 * pulse ** 4; uni.uScanA.value = smooth((1 - pulse) / 0.25); uni.uPlan.value = plan; if (pulse >= 1) { pulse = -1; plan = uni.uScanA.value = uni.uPlan.value = 0; } }
     uni.uMirrorA.value = smooth((p - 0.74) / 0.06); water.visible = true;
     if (uni.uMirrorA.value > 0) reflect();
-    post.render(scene, cam, { toSun: uni.uSunDir.value, power: 0.5 * swing, speed: reduced ? 0 : smooth(speed * 1.3), subject: rider.root.position, flood: now.flood });
+    post.render(scene, cam, { toSun: uni.uSunDir.value, power: 0.5 * swing, speed: reduced ? 0 : smooth(speed * 1.3), subject: rider.root.position, flood: now.flood, veil });
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -439,19 +415,19 @@ export async function createScene(canvas, { reduced, drawName }) {
     w = innerWidth; h = canvas.clientHeight || innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h;
     uni.uView.value.set(w * dpr, h * dpr, dpr * (h / 900) * 3); spray.material.uniforms.uH.value = h * dpr * 1.2; post.size(Math.round(w * dpr), Math.round(h * dpr)); mirror.setSize(Math.round(w * dpr / 2), Math.round(h * dpr / 2));
     drawName(name.image, w, h, Math.min(devicePixelRatio, 2)); name.dispose(); name.needsUpdate = true;
-    if (!raf && !hidden) paint(0);
+    if (!raf) paint(0);
   }
-  const run_ = () => { cancelAnimationFrame(raf); raf = 0; last = performance.now(); if (hidden) return; if (!paused && !document.hidden) raf = requestAnimationFrame(loop); else paint(0); };
+  const run_ = () => { cancelAnimationFrame(raf); raf = 0; last = performance.now(); if (hidden) return paint(0); if (!paused && !document.hidden) raf = requestAnimationFrame(loop); else paint(0); };
   document.addEventListener('visibilitychange', run_);
   let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => { if (innerWidth !== w || Math.abs((canvas.clientHeight || innerHeight) - h) > 90) size(); }, 120); });
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => { ptr.x = e.clientX / w * 2 - 1; ptr.y = e.clientY / h * 2 - 1; }, { passive: true });
   dpr = Math.min(devicePixelRatio, small ? 1.5 : 1.75); size(); run_();
   return {
-    go(v, y) { to = clamp(v, 0, 4); scroll = y; if (v > 0.25) others(); if (!raf && !hidden) paint(0); },
-    jump(v, y) { to = j = clamp(v, 0, 4); scroll = y; if (!raf && !hidden) paint(0); },
+    go(v, y) { to = clamp(v, 0, 4); scroll = y; if (v > 0.25) others(); if (!raf && (!hidden || stale)) { stale = false; paint(0); } },
+    jump(v, y) { to = j = clamp(v, 0, 4); scroll = y; if (!raf && (!hidden || stale)) { stale = false; paint(0); } },
     settle() { j = to; if (!raf && !hidden) paint(0); },
-    // nothing to draw while a page of text covers everything
-    hide(v) { if (v !== hidden) { hidden = v; run_(); } },
+    // A page is read against the scene, blurred and tinted. Once it is fully hazed over there is nothing left to redraw.
+    veil(k, rgb) { if (k === 1 && rgb.some((c, i) => c !== veil[i])) stale = true; veil.splice(0, 4, ...rgb, k); if ((k === 1) !== hidden) { hidden = k === 1; run_(); } },
     pause(v) { paused = v; run_(); },
     scan(first) { if (reduced || paused) return; pulse = 0; plan = first ? 1 : 0; },
   };

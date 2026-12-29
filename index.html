@@ -49,25 +49,15 @@
 
     <section class="ride" data-act="drop" aria-hidden="true"></section>
 
-    <div class="page">
+    <div class="page" data-tint="#14233b">
       <section class="block" id="ai-up-close">
         <h2>AI</h2>
-        <p class="big prose">I’ve worked on most kinds of it, from classic prediction models to teams of agents, and I care most about the part after the demo, when people have to rely on it.</p>
-        <dl class="kinds">
-          <div><dt>Agents</dt><dd><a href="#guildhall">Guildhall</a> runs a crew of them, and <a href="#closeline">Closeline</a> puts them on a sales team.</dd></div>
-          <div><dt>Language models</dt><dd>A document pipeline <a href="#signapay">in production at SignaPay</a>.</dd></div>
-          <div><dt>Search</dt><dd>Embeddings combined with keywords, <a href="#signapay">also at SignaPay</a>.</dd></div>
-          <div><dt>Voice</dt><dd><a href="#sylvie">A tutor you talk to in VR</a>, tested on 22 people.</dd></div>
-          <div><dt>Vision</dt><dd><a href="#mirrormorph">GANs that redraw a face</a>, and <a href="#mushrooms">photo classifiers</a>.</dd></div>
-          <div><dt>Language</dt><dd><a href="#sentiment">Scoring the mood of a live chat</a> as it streams.</dd></div>
-          <div><dt>Prediction</dt><dd><a href="#healthcare">Models built on healthcare data</a>.</dd></div>
-          <div><dt>On your device</dt><dd>The assistant on this page, which you can <a href="#look-inside">open up below</a>.</dd></div>
-        </dl>
+        <p class="lead">I’ve built <a href="#guildhall">teams of agents</a>, <a href="#signapay">pipelines that read documents</a>, <a href="#signapay">search that understands meaning</a>, <a href="#sylvie">a tutor you talk to</a>, <a href="#mirrormorph">image models</a> and <a href="#healthcare">prediction models</a>. You can even <a href="#look-inside">look inside one</a> here.</p>
 
-        <article class="item" id="look-inside" style="margin-top:clamp(3rem,7vw,5.5rem);grid-template-columns:minmax(0,1fr)">
+        <article class="item" id="look-inside" style="margin-top:clamp(4rem,9vw,7.5rem);grid-template-columns:minmax(0,1fr)">
           <div>
-            <h3>Watch the assistant make up its mind</h3>
-            <p class="prose" style="margin-top:.6rem">When you ask this site a question, a small neural network in your browser picks the answer. Type below to see your words on the left, its 64 neurons in the middle, and its best guesses on the right. Darker words mattered more. Red lines push toward an answer and grey ones push away.</p>
+            <h3>Watch it think</h3>
+            <p class="prose" style="margin-top:.6rem">The assistant on this site is a small neural network in your browser. Type a question and see how it picks an answer.</p>
             <div class="ask-bar probe"><input type="text" id="probe" maxlength="90" autocomplete="off" value="have you worked with payments data" aria-label="Question to look inside"></div>
             <canvas id="net" role="img" aria-label="The network deciding"></canvas>
           </div>
@@ -75,17 +65,10 @@
         <article class="item">
           <header><h3>How sure is sure enough?</h3></header>
           <div class="prose">
-            <p>Every AI product has to decide how confident the model must be before it acts without a person. These are the assistant’s real results on 49 questions it had never seen. A cross is one it got wrong. Move the line and see what you’d be signing up for.</p>
+            <p>Pick how confident AI must be before it acts without a person. Each mark is a question this one had never seen, and crosses are wrong answers.</p>
             <div class="exam" id="exam" aria-hidden="true"></div>
             <input type="range" id="cut" min="0" max="99" value="50" aria-label="Confidence needed to answer">
             <p class="big" id="cut-says" aria-live="polite">&nbsp;</p>
-          </div>
-        </article>
-        <article class="item">
-          <header><h3>What I’ve learned shipping it</h3></header>
-          <div class="prose">
-            <p>Work out what a document is before you try to read it. Make every answer say where it came from, because people forgive a mistake they can check. Use ordinary code for anything ordinary code can verify, like checksums on bank numbers.</p>
-            <p>When the model isn’t sure, that’s useful information, so send those cases to a person. Measure against real feedback before you switch it on for everyone, and keep a way to switch it off.</p>
           </div>
         </article>
       </section>
@@ -94,30 +77,26 @@
         <h2>Work</h2>
         <article class="item" id="signapay">
           <header><h3>SignaPay</h3><p>Software developer<br>December 2024 to now</p></header>
-          <div>
-            <div class="prose">
-              <p class="big">Merchant applications used to take most of an hour to type in. Now they take a few minutes.</p>
-              <p>I went around asking teams what slowed them down, and retyping applications from emailed documents kept coming up. So I built SNAP. Claude reads whatever arrives, records where it found each field and how sure it is, and passes anything doubtful to a person. It gets through hundreds of applications a week and saves dozens of hours of typing every day.</p>
-            </div>
-            <dl class="facts">
-              <div><dt>Search</dt><dd>One search across the whole CRM that finds what people meant as well as what they typed.</dd></div>
-              <div><dt>Support tickets</dt><dd>An emailed request now opens its own ticket, works out what’s being asked and reaches the right team.</dd></div>
-              <div><dt>Security</dt><dd>Encryption to payment-card standards, plus identity, bank and credit checks with a full audit trail.</dd></div>
-              <div><dt>Operations</dt><dd>I deploy it on AWS behind feature flags, and help fix it when something breaks.</dd></div>
-            </dl>
-            <p class="fine">It’s SignaPay’s software, so I can talk about it but not show it.</p>
+          <div class="impact">
+            <section><h4>SNAP</h4><div><p class="big">Most of an hour of typing, done in minutes.</p>
+              <div class="race" role="img" aria-label="Time per application: most of an hour by hand, a few minutes with SNAP"><span style="--v:100">By hand</span><span class="ours" style="--v:8">SNAP</span></div>
+              <p>AI reads the merchant applications people used to retype. It handles hundreds a week and saves dozens of hours a day.</p></div></section>
+            <section><h4>Vector search</h4><div><p class="big">Find a customer without knowing the exact name.</p><p>One search across the whole CRM that goes by meaning as well as spelling.</p></div></section>
+            <section><h4>Deployment workflow</h4><div><p class="big">Card machines, from order to shipped, in one place.</p><p>Orders, stock, setup and shipping run through one queue, so the team can get a machine out right away.</p></div></section>
+            <section><h4>Support tickets</h4><div><p class="big">Emails that sort themselves.</p><p>A request opens its own ticket and lands with the right team.</p></div></section>
+            <section><h4>Release pipeline</h4><div><p class="big">Updates that are safe to ship.</p><p>They’re tested automatically and go out behind a switch, so a problem can be turned off straight away.</p></div></section>
           </div>
         </article>
         <article class="item" id="kklogics">
           <header><h3>KK Logics</h3><p>Software developer intern<br>January 2023 to May 2024</p></header>
-          <div class="prose"><p>I built inventory features in React, Flask and Postgres, then set up the pipeline that tested and shipped them with Jenkins, Docker and Kubernetes. Test coverage reached 93%, and testing took half as long.</p></div>
+          <div class="prose"><p>I built inventory features, then the pipeline that tested and shipped them. Testing took half as long.</p></div>
         </article>
       </section>
     </div>
 
     <section class="ride" data-act="cricket" aria-hidden="true"></section>
 
-    <div class="page">
+    <div class="page" data-tint="#241d38">
       <section class="block" id="projects" style="padding-bottom:clamp(4.5rem,11vw,9rem)">
         <h2>Personal projects</h2>
         <nav class="jump" aria-label="Project types"><a href="#ai">AI</a><a href="#games">Games and 3D</a><a href="#build">Tools</a></nav>
@@ -127,17 +106,17 @@
           <article class="wide" id="closeline">
             <div class="shots" tabindex="0" role="group" aria-label="Closeline screenshots"><img src="assets/media/closeline-home.webp" width="1280" height="800" alt="Closeline home page: Sales, held in balance between a Rep and an AI" loading="lazy"><img src="assets/media/closeline-copilot.webp" width="1280" height="800" alt="Closeline Copilot page" loading="lazy"><img src="assets/media/closeline-playbook.webp" width="1280" height="800" alt="Closeline Playbook page" loading="lazy"></div>
             <div class="text"><h4>Closeline</h4><p class="meta">In development. TypeScript, React, Postgres.</p>
-              <div class="prose"><p>A sales platform where a human rep and AI agents share one playbook, learned from deals the company has already won. Every draft an agent writes shows the evidence behind it.</p><p class="row"><a href="https://github.com/Tula-Solutions/tula-closeline">Source</a> <a href="https://github.com/Tula-Solutions/tula-closeline-portal">Web app source</a></p></div></div>
+              <div class="prose"><p>Sales reps and AI agents working from one playbook, learned from deals already won.</p><p class="row"><a href="https://github.com/Tula-Solutions/tula-closeline">Source</a> <a href="https://github.com/Tula-Solutions/tula-closeline-portal">Web app source</a></p></div></div>
           </article>
           <article class="w7" id="regulations">
-            <figure class="still"><div class="media"><img src="assets/media/regulations.webp" width="1280" height="800" alt="Network of the 5,156 sections that cite each other. A few hubs are cited by many others." loading="lazy"></div><figcaption>US transportation law, drawn from the database. Each dot is a section and each line is a citation.</figcaption></figure>
+            <figure class="still"><div class="media"><img src="assets/media/regulations.webp" width="1280" height="800" alt="Network of the 5,156 sections that cite each other. A few hubs are cited by many others." loading="lazy"></div></figure>
             <h4>Regulation graph</h4><p class="meta">Python, SQLite, full-text search. Private repo.</p>
-            <div class="prose"><p>Federal rules cite each other constantly, which is hard to see when you read them in order. This pulls them from the government’s API and maps who cites whom: 9,354 sections and 10,229 citations so far.</p></div>
+            <div class="prose"><p>A map of which federal rules cite which: 9,354 sections and 10,229 links so far.</p></div>
           </article>
           <article class="w5" id="guildhall">
             <figure class="still"><div class="media"><img src="assets/media/guildhall.webp" width="1280" height="800" alt="Guildhall title screen: a pixel-art hall at night" loading="lazy"></div></figure>
             <h4>Guildhall</h4><p class="meta">Bun, Hono, Postgres, React, Phaser</p>
-            <div class="prose"><p>Runs a crew of AI agents like a company, with approvals and a shared memory. You manage them by walking around a pixel-art hall.</p><p><a href="https://github.com/tejaspinjala/tula">Source</a></p></div>
+            <div class="prose"><p>Run a crew of AI agents by walking around a pixel-art hall.</p><p><a href="https://github.com/tejaspinjala/tula">Source</a></p></div>
           </article>
         </div>
 
@@ -145,17 +124,17 @@
         <div class="work">
           <article class="toy" id="robot">
             <div class="stage"><img src="assets/media/robot.webp" width="1280" height="800" alt="A chrome robot with tank treads on its back" loading="lazy"><canvas id="mech" tabindex="0" role="img" aria-label="3D robot that folds into a tank. Drag, or use the left and right arrow keys, to turn it."></canvas></div>
-            <div class="under"><div><h4>Robot to tank</h4><p class="meta">3D model and rig for a Roblox game, with 50 moving parts</p><div class="prose"><p>Drag it to look around. Every joint is real, so nothing gets swapped out halfway through the transformation. I directed a team of AI agents that modelled it in code, then textured and rigged it to run in the game.</p></div></div><button class="btn" id="shift" type="button">Transform</button></div>
+            <div class="under"><div><h4>Robot to tank</h4><p class="meta">3D model and rig for a Roblox game, with 50 moving parts</p><div class="prose"><p>Drag it, then transform it. I directed a team of AI agents that modelled it in code, then textured and rigged it.</p></div></div><button class="btn" id="shift" type="button">Transform</button></div>
           </article>
           <article id="robocrash">
             <figure class="media"><video src="assets/media/robocrash.mp4" width="1280" height="736" data-poster="assets/media/robocrash.jpg" muted loop playsinline preload="none" aria-label="RoboCrash opening: a red truck, then the game logo bolting itself together"></video></figure>
             <div class="trio"><figure class="media"><video src="assets/media/haulvex.mp4" width="1280" height="736" data-poster="assets/media/haulvex.jpg" muted loop playsinline preload="none" aria-label="Haulvex changing from robot to truck and back"></video></figure><figure class="media"><video src="assets/media/vaunt.mp4" width="720" height="600" data-poster="assets/media/vaunt.jpg" muted loop playsinline preload="none" aria-label="Vaunt folding from robot to jet and back"></video></figure></div>
             <h4>RoboCrash</h4><p class="meta">Roblox game in development. Luau, Blender.</p>
-            <div class="prose"><p>You launch a truck down a ramp and wreck it, the pieces get back up as a giant robot, and then it’s the city’s turn. I design the robots, animate the changes and write the game. It isn’t out yet, so this is footage from the build.</p></div>
+            <div class="prose"><p>Wreck a truck, and the pieces get back up as a giant robot. This is footage from the build.</p></div>
           </article>
           <article class="wide" id="blackout">
             <figure class="media phone shots" style="mask:none;display:block"><video src="assets/media/blackout.mp4" width="640" height="984" data-poster="assets/media/blackout.jpg" muted loop playsinline preload="none" aria-label="Two hands of blackjack played in the Blackout app"></video></figure>
-            <div class="text"><h4>Blackout</h4><p class="meta">React Native, Expo, TypeScript. Private repo.</p><div class="prose"><p>A blackjack app with nothing on the table but the cards. The rules live in their own package, so 59 tests can check them without opening the app. In this recording I lose a hand.</p></div></div>
+            <div class="text"><h4>Blackout</h4><p class="meta">React Native, Expo, TypeScript. Private repo.</p><div class="prose"><p>Blackjack with nothing on the table but the cards. In this recording I lose a hand.</p></div></div>
           </article>
         </div>
 
@@ -164,42 +143,42 @@
           <article class="wide" id="tula-auth">
             <div class="shots" tabindex="0" role="group" aria-label="Tula Auth screenshots"><img src="assets/media/auth-methods.webp" width="1280" height="800" alt="Dashboard page for turning sign-in methods on and off" loading="lazy"><img src="assets/media/auth-roles.webp" width="1280" height="800" alt="Dashboard page for roles and permissions" loading="lazy"><img src="assets/media/auth-audit.webp" width="1280" height="800" alt="Dashboard audit log" loading="lazy"></div>
             <div class="text"><h4>Tula Auth</h4><p class="meta">Open source. TypeScript, Postgres, Swift, Kotlin.</p>
-              <div class="prose"><p>A login system you host yourself, as an alternative to Clerk and Auth0. It has passkeys, two-factor, social logins and single sign-on, and the user table stays in your own database. It’s an early release that you can try today.</p></div>
+              <div class="prose"><p>Login you host yourself, so your users’ data stays with you. You can try it today.</p></div>
               <button class="copy" type="button" data-copy="bunx create-tula@latest"><code>bunx create-tula@latest</code><span aria-live="polite">Copy</span></button>
               <p class="row"><a href="https://tula-solutions.github.io/tula-auth-and-user-management/">Docs</a> <a href="https://github.com/Tula-Solutions/tula-auth-and-user-management">Source</a></p></div>
           </article>
           <article class="w6" id="work-orders"><figure class="still"><div class="media"><img src="assets/media/orders.webp" width="1280" height="800" alt="Work order list with status, priority and assigned technician" loading="lazy"></div></figure>
-            <h4>Work Orders</h4><p class="meta">FastAPI, React, Docker</p><div class="prose"><p>Takes a maintenance request from “it’s broken” to done. The server decides who can move what, so the interface can’t skip a step.</p><p><a href="https://github.com/tejaspinjala/work-order-management">Source</a></p></div></article>
+            <h4>Work Orders</h4><p class="meta">FastAPI, React, Docker</p><div class="prose"><p>Takes a repair from “it’s broken” to done, without skipping a step.</p><p><a href="https://github.com/tejaspinjala/work-order-management">Source</a></p></div></article>
           <article class="w6" id="sorting"><figure class="still"><div class="media"><video src="assets/media/bubble.mp4" width="1280" height="720" data-poster="assets/media/bubble.jpg" muted loop playsinline preload="none" aria-label="Animated bubble sort with the running line of code highlighted"></video></div></figure>
-            <h4>Videos from code</h4><p class="meta">TypeScript, Remotion</p><div class="prose"><p>Explainer videos written as programs. Each bar moves because the highlighted line of code just ran.</p><p><a href="https://github.com/tejaspinjala/videos">Source</a></p></div></article>
-          <article class="w8" id="starter"><h4 style="margin-top:0">Starter API</h4><p class="meta">FastAPI, Supabase, Docker</p><div class="prose"><p>The parts every product needs before the interesting work starts: teams and roles, file uploads, notifications, feature flags, API keys and rate limits.</p><p><a href="https://github.com/tejaspinjala/starter-api-core">Source</a></p></div></article>
+            <h4>Videos from code</h4><p class="meta">TypeScript, Remotion</p><div class="prose"><p>Explainer videos written as programs.</p><p><a href="https://github.com/tejaspinjala/videos">Source</a></p></div></article>
+          <article class="w8" id="starter"><h4 style="margin-top:0">Starter API</h4><p class="meta">FastAPI, Supabase, Docker</p><div class="prose"><p>The boring parts every new product needs, already done.</p><p><a href="https://github.com/tejaspinjala/starter-api-core">Source</a></p></div></article>
         </div>
       </section>
     </div>
 
     <section class="ride" data-act="lift" aria-hidden="true"></section>
 
-    <div class="page">
+    <div class="page" data-tint="#1a1618">
       <section class="block" id="research">
         <h2>Research</h2>
         <article class="work" id="sylvie" style="row-gap:1.4rem;margin-bottom:clamp(3rem,6vw,5rem)">
           <figure class="w7"><div class="media" style="background:none"><img src="assets/media/sylvie.webp" width="842" height="643" alt="Sylvie in the virtual classroom, correcting a learner's answer in a chat window" loading="lazy"></div><figcaption>Sylvie correcting an answer, as seen in the headset</figcaption></figure>
           <div class="w5"><h3>Can a VR tutor beat Duolingo?</h3><p class="meta">User study, 2024. Unity, Meta Quest, Convai.</p>
-            <div class="prose" style="margin-top:.8rem"><p>I led a team of four that built Sylvie, an AI teacher in a VR classroom. 22 people took the same French lesson, half with her and half on Duolingo.</p><p>Duolingo scored slightly higher, though not by a statistically significant amount. What did change was that people in the headset practised out loud without being asked, while the Duolingo group mostly stayed quiet.</p></div>
+            <div class="prose" style="margin-top:.8rem"><p>I led a team of four that built Sylvie, an AI teacher in VR, and tested her on 22 people.</p><p>Duolingo scored slightly higher, but not by enough to be statistically significant. Only the VR group practised out loud without being asked.</p></div>
             <figure class="chart"><figcaption>Average quiz score</figcaption><table><thead><tr><th scope="col">Quiz</th><th scope="col">Group</th><th scope="col">Score</th></tr></thead><tbody><tr><th scope="row" rowspan="2">Same day</th><td>Duolingo</td><td><i style="--v:91"></i>91%</td></tr><tr class="ours"><td>Sylvie</td><td><i style="--v:83"></i>83%</td></tr><tr><th scope="row" rowspan="2">5–7 days on</th><td>Duolingo</td><td><i style="--v:88"></i>88%</td></tr><tr class="ours"><td>Sylvie</td><td><i style="--v:81"></i>81%</td></tr></tbody></table></figure>
             <p style="margin-top:1.2rem"><a href="assets/pdf/vr-language-study.pdf">Read the paper</a> <span style="color:var(--soft)">(9 pages, unpublished)</span></p></div>
         </article>
-        <article class="item" id="cider"><header><h3>CIDER on Quest 3</h3><p>Research assistant, UT Dallas<br>Summer 2024</p></header><div class="prose"><p>CIDER lets people redesign a room together in mixed reality. I brought it to the Meta Quest 3, lining up its depth images, point clouds and 3D meshes at 98% accuracy, and made turning a real room into a virtual one 30% faster.</p></div></article>
-        <article class="item" id="healthcare"><header><h3>Healthcare prediction</h3><p>Undergraduate researcher, UT Dallas<br>Fall 2022</p></header><div class="prose"><p>I built predictive models on healthcare data, and the pipelines that gathered it from several sources. The models averaged 92% accuracy, with 86% precision and 85% recall.</p></div></article>
-        <article class="item" id="mirrormorph"><header><h3>MirrorMorph</h3><p>Team of five, 2024<br>GANs, Flask, React, AWS</p></header><div class="prose"><p>A previewer for cosmetic surgery. You upload a photo, paint over the part you’re thinking about, and the model redraws it. Changing the nose was easy compared with keeping the rest of you looking like you. We built on the open Barbershop model.</p><p><a href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs">Source and sample results</a></p></div></article>
-        <article class="item" id="sentiment"><header><h3>Reading a live chat’s mood</h3><p>Team of four, 2024<br>Kafka, Spark, TensorFlow</p></header><div class="prose"><p>YouTube live comments stream through Kafka into Spark, a neural network scores each one, and a dashboard charts the mood as it shifts. Our first two models were poor, and adding a single LSTM layer made the difference.</p><figure class="chart"><figcaption>Test accuracy</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>Simple RNN</td><td><i style="--v:8.2"></i>8%</td></tr><tr><td>Two-layer RNN</td><td><i style="--v:24.3"></i>24%</td></tr><tr class="ours"><td>RNN with LSTM</td><td><i style="--v:82.2"></i>82%</td></tr></tbody></table></figure></div></article>
-        <article class="item" id="mushrooms"><header><h3>Telling mushrooms apart</h3><p>Solo, 2025<br>scikit-learn, TensorFlow</p></header><div class="prose"><p>From a table of traits, a random forest separated edible from poisonous 99.9% of the time. Naming one of nine kinds from a photo was much harder, and the biggest network did worst.</p><figure class="chart"><figcaption>Validation accuracy, from a photo</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>EfficientNetV2S</td><td><i style="--v:31.5"></i>32%</td></tr><tr><td>My own CNN</td><td><i style="--v:40.6"></i>41%</td></tr><tr class="ours"><td>MobileNetV2</td><td><i style="--v:69"></i>69%</td></tr></tbody></table></figure></div></article>
+        <article class="item" id="cider"><header><h3>CIDER on Quest 3</h3><p>Research assistant, UT Dallas<br>Summer 2024</p></header><div class="prose"><p>Redesign a real room together in mixed reality. I brought it to the Meta Quest 3 and made scanning a room 30% faster.</p></div></article>
+        <article class="item" id="healthcare"><header><h3>Healthcare prediction</h3><p>Undergraduate researcher, UT Dallas<br>Fall 2022</p></header><div class="prose"><p>Models that make predictions from health data, right 92% of the time on average.</p></div></article>
+        <article class="item" id="mirrormorph"><header><h3>MirrorMorph</h3><p>Team of five, 2024<br>GANs, Flask, React, AWS</p></header><div class="prose"><p>See a new nose before you commit. Paint over a photo and AI redraws it. We built on the open Barbershop model.</p><p><a href="https://github.com/tejaspinjala/cosmetic-previewer-using-GANs">Source and sample results</a></p></div></article>
+        <article class="item" id="sentiment"><header><h3>Reading a live chat’s mood</h3><p>Team of four, 2024<br>Kafka, Spark, TensorFlow</p></header><div class="prose"><p>Scores the mood of YouTube live comments as they arrive. The third try got it right.</p><figure class="chart"><figcaption>Test accuracy</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>Simple RNN</td><td><i style="--v:8.2"></i>8%</td></tr><tr><td>Two-layer RNN</td><td><i style="--v:24.3"></i>24%</td></tr><tr class="ours"><td>RNN with LSTM</td><td><i style="--v:82.2"></i>82%</td></tr></tbody></table></figure></div></article>
+        <article class="item" id="mushrooms"><header><h3>Telling mushrooms apart</h3><p>Solo, 2025<br>scikit-learn, TensorFlow</p></header><div class="prose"><p>Nine kinds, from a photo. The biggest network did worst.</p><figure class="chart"><figcaption>Validation accuracy, from a photo</figcaption><table><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><td>EfficientNetV2S</td><td><i style="--v:31.5"></i>32%</td></tr><tr><td>My own CNN</td><td><i style="--v:40.6"></i>41%</td></tr><tr class="ours"><td>MobileNetV2</td><td><i style="--v:69"></i>69%</td></tr></tbody></table></figure></div></article>
       </section>
 
       <section class="block" id="education">
         <h2>Education</h2>
         <article class="item"><header><h3>UT Dallas</h3></header><dl class="facts" style="margin:0"><div><dt>Master of Science, Computer Science</dt><dd>Intelligent systems track. May 2025.</dd></div><div><dt>Bachelor of Science, Computer Science</dt><dd>May 2024.</dd></div><div style="grid-column:1/-1"><dt>Studied</dt><dd>Machine learning, natural language processing, artificial intelligence, databases, operating systems, computer networks and network security.</dd></div></dl></article>
-        <article class="item"><header><h3>Outside class</h3></header><div class="prose"><p>I founded the Generative AI Club at UT Dallas and ran it as president. It grew to about 200 active members, and we taught through hands-on workshops. Before that I taught pre-teens to code at Wize Computing Academy.</p></div></article>
+        <article class="item"><header><h3>Outside class</h3></header><div class="prose"><p>I founded the Generative AI Club and grew it to about 200 members. Before that I taught kids to code.</p></div></article>
       </section>
 
       <section class="block" id="about">
@@ -208,7 +187,7 @@
           <figure class="media"><img src="assets/img/portrait.webp" width="1120" height="1400" alt="Tejas in aviators and a grey t-shirt, with a city skyline behind" loading="lazy"></figure>
           <div class="prose">
             <p class="big">My favourite part of a project is when someone tells me what’s annoying them.</p>
-            <p>Most of what I’ve built started with that conversation. I ask, I watch how people work, and then I build something that makes the annoying part go away.</p>
+            <p>Then I build something that makes it go away.</p>
             <p>Outside work I snowboard, play cricket and lift. You’ve just scrolled past all three.</p>
             <dl class="facts" id="tools"><div><dt>AI</dt><dd>Claude, OpenAI, embeddings, retrieval, evaluation, PyTorch, TensorFlow</dd></div><div><dt>Languages</dt><dd>TypeScript, Python, SQL, Java, Luau</dd></div><div><dt>Systems</dt><dd>Bun, Node, FastAPI, Postgres, Redis, Elasticsearch, RabbitMQ, Kafka, AWS, Docker, Kubernetes</dd></div><div><dt>Interface and 3D</dt><dd>React, React Native, Three.js, Unity, Blender</dd></div></dl>
           </div>

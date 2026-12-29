@@ -1,4 +1,4 @@
-import { clamp } from './run.js';
+import { clamp, smooth } from './run.js';
 import { loadAssistant } from './ask.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -7,12 +7,13 @@ let scene, paused = reduced;
 
 // Each gap between pages plays one step of the ride: 0-1, 1-2, 2-3, 3-4 (see stage() in scene.js).
 const gaps = $$('.ride'), pages = $$('.page'); let map = [];
-const measure = () => { const at = (e) => e.getBoundingClientRect().top + scrollY; map = gaps.map((g, i) => ({ from: i ? at(g) - innerHeight * 0.5 : 0, to: at(g) + g.offsetHeight - innerHeight * (i === gaps.length - 1 ? 0.15 : 0.55) })); };
+const measure = () => { const at = (e) => e.getBoundingClientRect().top + scrollY; map = gaps.map((g, i) => ({ from: i ? at(g) - innerHeight * 0.5 : 0, to: at(g) + g.offsetHeight - innerHeight * (i === gaps.length - 1 ? 0.15 : 1) })); };
 const place = () => {
-  const y = scrollY, h = innerHeight; let j = 0; map.forEach(({ from, to }, i) => { if (y > from) j = i + clamp((y - from) / (to - from)); });
-  const under = pages.map((p) => p.getBoundingClientRect());
-  root.classList.toggle('past', y > h * 0.7); root.classList.toggle('reading', under.some((r) => r.top < 40 && r.bottom > 40));
-  scene?.hide(under.some((r) => r.top <= 0 && r.bottom >= h));
+  const y = scrollY, h = innerHeight; let j = 0; map.forEach(({ from, to }, i) => { if (y > from) j = i + clamp((y - from) / (to - from)) * 0.9999; }); // just short of a whole step: the scene changes under the next page, never in view
+  // As a page arrives the scene behind it blurs into its colour, and clears again as the page leaves.
+  let haze = 0, page = pages[0]; for (const p of pages) { const { top, bottom } = p.getBoundingClientRect(), k = smooth(Math.min((h - top) / (h * 0.45), (bottom - h * 0.08) / (h * 0.4))); if (k > haze) { haze = k; page = p; } }
+  root.classList.toggle('past', y > h * 0.7); root.style.setProperty('--haze', haze); root.style.setProperty('--tint', page.dataset.tint);
+  scene?.veil(haze, page.dataset.tint.match(/\w\w/g).map((x) => parseInt(x, 16) / 255));
   // Reduced motion: hold a few still moments instead of flying.
   if (reduced) scene?.jump(Math.floor(j) + [0, 0.62][j % 1 > 0.4 ? 1 : 0], y); else scene?.go(j, y);
 };
@@ -106,15 +107,15 @@ async function lab() {
     const small = w < 620, L = small ? 84 : 150, R = small ? w - 112 : w - 230, mid = (L + R) / 2, N = view.hidden.length, cols = small ? 2 : 4, peak = Math.max(...view.hidden, 1e-6), grown = reduced ? 1 : clamp((now - t0) / 700);
     const unit = (j) => [mid + ((j % cols) - (cols - 1) / 2) * (small ? 17 : 26), 16 + Math.floor(j / cols) * (h - 32) / (Math.ceil(N / cols) - 1)], word = (i) => 24 + (i + 0.5) * (h - 48) / Math.max(1, view.words.length), answer_ = (i) => 34 + i * (h - 68) / 4;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(176 32 32 / ${s * 0.55})` : `rgb(96 106 126 / ${s * 0.32})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
-      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(176 32 32)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
+    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(255 122 100 / ${s * 0.6})` : `rgb(160 178 214 / ${s * 0.32})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
+      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(255 122 100)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
     const pushMax = Math.max(1e-6, ...view.words.flatMap((v) => v.push.map(Math.abs))), pullMax = Math.max(1e-6, ...view.out.flatMap((o) => o.pull.map(Math.abs)));
     view.words.forEach((v, i) => v.push.forEach((s, j) => { const [x, y] = unit(j); wire(L, word(i), x, y, s, pushMax, grown * 2); }));
     view.out.forEach((o, i) => o.pull.forEach((s, j) => { const [x, y] = unit(j); wire(x, y, R, answer_(i), s * (i ? 0.7 : 1), pullMax, grown * 2 - 1); }));
-    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.86 - s * 0.36} ${s * 0.18} 25)`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
+    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.42 + s * 0.34} ${s * 0.15} 28)`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
     const most = Math.max(0.02, ...view.words.map((v) => v.matters)); c.textBaseline = 'middle'; c.textAlign = 'right';
-    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.6 - 0.39 * v.matters / most} 0.015 262)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
-    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? '#5a6070' : '#171a22'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(0 0 0 / .1)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? '#8a91a3' : 'rgb(176 32 32)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = '#5a6070'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
+    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.72 + 0.26 * v.matters / most} 0.015 262)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
+    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? '#c3cbdb' : '#fff'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(255 255 255 / .16)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? '#8a91a3' : 'rgb(255 122 100)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = '#c3cbdb'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
   };
   const loop = (now) => { if (!seen) return; draw(now); if (!reduced && (!paused || now - t0 < 800)) requestAnimationFrame(loop); };
   const dpr = Math.min(devicePixelRatio, 2), size = () => { w = net.clientWidth; h = net.clientHeight; net.width = w * dpr; net.height = h * dpr; if (view) draw(performance.now()); };

@@ -25,20 +25,20 @@ async function paints() {
 }
 const get = async (name) => { const [f, mats] = await Promise.all([cache[name] ??= unpack(name), cache.mats ??= paints()]); return { ...f, mats }; };
 
-// Just the head, for the snowboarder.
-export async function makeHead() {
+async function makeHead() {
   const { geo, mats } = await get('me-head'), g = new THREE.Group();
   for (const k of ['head', 'cap', 'hair', 'glasses']) { const m = new THREE.Mesh(geo[k], mats[k]); m.castShadow = true; m.receiveShadow = k === 'head'; m.frustumCulled = false; g.add(m); }
   return g;
 }
 
-export async function makeMe({ kit = false } = {}) {
-  const { geo, meta, mats } = await get('me-body'), J = Object.fromEntries(Object.entries(meta.joints).map(([k, v]) => [k, V(...v)])), root = new THREE.Group(), B = {};
+// outfit: 'me-body' (gym) or 'me-snow'
+export async function makeMe(outfit) {
+  const { geo, meta, mats } = await get(outfit), J = Object.fromEntries(Object.entries(meta.joints).map(([k, v]) => [k, V(...v)])), root = new THREE.Group(), B = {};
   const parent = { chest: 'pelvis', head: 'chest', armL: 'chest', armR: 'chest', legL: 'pelvis', legR: 'pelvis', foreL: 'armL', foreR: 'armR', handL: 'foreL', handR: 'foreR', shinL: 'legL', shinR: 'legR', footL: 'shinL', footR: 'shinR' };
   for (const k of [...meta.bones, 'head']) { B[k] = new THREE.Bone(); B[k].name = k; }
   for (const [k, b] of Object.entries(B)) { const p = parent[k]; b.position.copy(J[k]); if (p) { b.position.sub(J[p]); B[p].add(b); } else root.add(b); }
   root.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(meta.bones.map((k) => B[k]));
-  for (const k of ['tee', 'armL', 'armR', 'pants', 'shoeL', 'shoeR', ...(kit ? ['padL', 'padR', 'gloveL', 'gloveR'] : [])]) { const m = new THREE.SkinnedMesh(geo[k], mats[k] ?? mats.cloth); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); m.bind(skeleton, new THREE.Matrix4()); }
+  for (const k of Object.keys(geo)) { const m = new THREE.SkinnedMesh(geo[k], mats[k] ?? mats.cloth); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); m.bind(skeleton, new THREE.Matrix4()); }
   const face = await makeHead(); face.position.set(...meta.eyes).sub(J.head); face.scale.setScalar(1.06); B.head.add(face);
 
   const len = (a, b) => J[a].distanceTo(J[b]), rest = (a, b) => J[b].clone().sub(J[a]).normalize(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), M = new THREE.Matrix4();

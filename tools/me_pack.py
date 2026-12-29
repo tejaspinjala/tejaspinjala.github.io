@@ -1,4 +1,4 @@
-"""Paints the head texture and packs the character: assets/world/me.dat, me-skin.webp, me-normal.webp.
+"""Paints the head texture and packs the character: assets/world/me-head.dat, me-body.dat, me-snow.dat, me-skin.webp, me-normal.webp.
 Run after me.py and me_bake.py: python3 tools/me_pack.py <work folder>"""
 import gzip, json, os, re, struct, sys
 import numpy as np
@@ -54,5 +54,6 @@ for s, n in ((-1, 'L'), (1, 'R')): J.update({'arm' + n: S_(s), 'fore' + n: E_(s)
 J.update(pelvis=A([0, .96, 0]), chest=A([0, 1.13, 0]), head=A([-.012, 1.50, 0]))
 bones = ['pelvis', 'chest', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR']
 save('me-head')
-for k in ('tee', 'armL', 'armR', 'pants', 'shoeL', 'shoeR', 'padL', 'padR', 'gloveL', 'gloveR'): d = np.load(f'{W}/{k}.npz'); put(k, d['v'].astype(float), d['n'], d['t'], c=d['c'], i=d['i'], w=d['w'])
-save('me-body')
+for name, parts in (('me-body', ('tee', 'armL', 'armR', 'pants', 'shoeL', 'shoeR')), ('me-snow', ('coat', 'snow', 'bootL', 'bootR', 'mittL', 'mittR'))):
+    for k in parts: d = np.load(f'{W}/{k}.npz'); put(k, d['v'].astype(float), d['n'], d['t'], c=d['c'], i=d['i'], w=d['w'])
+    save(name)

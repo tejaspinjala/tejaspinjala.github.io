@@ -1,4 +1,4 @@
-"""Distance-field helpers shared by rider.py and me.py."""
+"""Distance-field helpers shared by me.py and me_pack.py."""
 import numpy as np
 
 A = np.array
