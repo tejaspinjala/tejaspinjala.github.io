@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tag writer</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b1428">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body class="card-page">
+  <div><a class="back" href="../"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>Portfolio</a>
+  <main class="card panel"><div class="in">
+    <h1>Tag writer</h1>
+    <p>Put a link on an NFC tag. Anyone who holds a phone to the tag gets the link.</p>
+    <form id="form">
+      <label for="link">Link to put on the tag</label>
+      <input id="link" type="url" inputmode="url" autocapitalize="off" spellcheck="false" required value="https://tejaspinjala.github.io/hi/">
+      <div class="links"><button class="btn" id="write">Write tag</button><button class="btn quiet" id="read" type="button">Read tag</button></div>
+    </form>
+    <p class="state" id="state" role="status"></p>
+    <details id="iphone"><summary>Writing from an iPhone</summary>
+      <ol><li>iPhones can open tags but Safari can’t write them. Install a free app such as NFC Tools.</li><li>Choose Write, add a URL record, and paste the link.</li><li>Tap Write and hold the top of the phone to the tag.</li></ol>
+      <button class="btn quiet" id="copy" type="button" style="margin-top:1rem">Copy the link</button>
+    </details>
+    <details><summary>Which tag to buy</summary><p style="margin-top:.8rem">Any NTAG213 sticker or card works. If it’s going on metal or the back of a phone, get the “on-metal” kind.</p></details>
+  </div></main></div>
+  <script type="module">
+    import { tagMessage, readable, tagBytes, problem } from '../assets/js/tag.js';
+    const $ = (id) => document.getElementById(id), say = (t) => { $('state').textContent = t; };
+    let stop;
+    const start = () => { stop?.abort(); stop = new AbortController(); return stop.signal; };
+    if (!('NDEFReader' in window)) {
+      $('write').disabled = $('read').disabled = true; $('iphone').open = true;
+      say('This browser can’t write tags. Open this page in Chrome on an Android phone, or use the iPhone steps below.');
+    }
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const message = tagMessage($('link').value), signal = start(), reader = new NDEFReader();
+        if (tagBytes(message.records[0].data) > 137) throw new Error('That link is too long for a small tag. Use a shorter one.');
+        say('Hold the back of the phone to the tag…');
+        await reader.write(message, { signal, overwrite: true });
+        // Android would otherwise open the fresh tag straight away.
+        say('Written. Move the phone away, then tap the tag to try it.'); navigator.vibrate?.(80);
+      } catch (err) { say(problem(err)); }
+    });
+    $('read').addEventListener('click', async () => {
+      try {
+        const signal = start(), reader = new NDEFReader();
+        reader.addEventListener('reading', ({ message }) => { const url = readable(message.records); say(url ? `On this tag: ${url}` : 'This tag has no link on it.'); stop.abort(); }, { signal });
+        reader.addEventListener('readingerror', () => say('Couldn’t read that tag. Try holding it still.'), { signal });
+        await reader.scan({ signal }); say('Hold the phone to the tag…');
+      } catch (err) { say(problem(err)); }
+    });
+    $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('link').value); say('Link copied.'); } catch { $('link').select(); say('Press and hold the link to copy it.'); } });
+  </script>
+</body>
+</html>

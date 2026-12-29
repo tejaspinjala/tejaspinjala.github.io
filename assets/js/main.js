@@ -1,177 +1,151 @@
-/*==================== MENU SHOW Y HIDDEN ====================*/
-const navMenu = document.getElementById('nav-menu'),
-    navToggle = document.getElementById('nav-toggle'),
-    navClose = document.getElementById('nav-close')
+import { clamp } from './run.js';
+import { loadAssistant } from './ask.js';
 
-/*===== MENU SHOW =====*/
-/* Validate if constant exists */
-if(navToggle){
-    navToggle.addEventListener('click', () =>{
-        navMenu.classList.add('show-menu')
-    })
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const root = document.documentElement, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, motion = $('#motion'), h1 = $('h1');
+let scene, paused = reduced;
+
+const place = () => {
+  const y = scrollY, p = clamp(y / Math.max(1, root.scrollHeight - innerHeight));
+  root.classList.toggle('past', y > innerHeight * 0.7);
+  // Reduced motion: hold still, and cut between a few views instead of flying.
+  if (reduced) scene?.jump(Math.round(p * 8) / 8, y); else scene?.go(p, y);
+};
+addEventListener('scroll', place, { passive: true });
+
+// The h1, painted at the same spot for the sky to show behind the peaks.
+function drawName(canvas, w, h, dpr) {
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const x = canvas.getContext('2d'), css = getComputedStyle(h1), size = parseFloat(css.fontSize);
+  x.scale(dpr, dpr); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+  x.font = `850 ${size}px Archivo, sans-serif`; x.fontStretch = 'ultra-expanded'; x.letterSpacing = css.letterSpacing;
+  canvas.style.fontStretch = '125%';
+  for (const s of h1.children) { const r = s.getBoundingClientRect(); x.save(); x.translate(r.left, r.top + scrollY + r.height / 2 + size * 0.345); const t = s.textContent.toUpperCase(), m = x.measureText(t).width; x.scale(r.width / m, 1); x.fillText(t, 0, 0); x.restore(); }
 }
 
-/*===== MENU HIDDEN =====*/
-/* Validate if constant exists */
-if(navClose){
-    navClose.addEventListener('click', () =>{
-        navMenu.classList.remove('show-menu')
-    })
+function setPaused(v) {
+  paused = v; motion.setAttribute('aria-pressed', v);
+  scene?.pause(v); $$('video').forEach((el) => (v ? el.pause() : el.dataset.seen && el.play().catch(() => {})));
+}
+motion.addEventListener('click', () => setPaused(!paused));
+
+// Clips load and play only while they are on screen.
+const watch = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => {
+  if (isIntersecting) { v.dataset.seen = 1; if (!paused) v.play().catch((e) => { if (e.name === 'NotAllowedError') v.controls = true; }); } else { delete v.dataset.seen; v.pause(); }
+}), { threshold: 0.25 });
+// Posters wait until their clip is near.
+const posters = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) { v.poster = v.dataset.poster; posters.unobserve(v); } }), { rootMargin: '120% 0px' });
+$$('video').forEach((v) => { posters.observe(v); watch.observe(v); if (reduced) v.controls = true; });
+
+$$('.reel').forEach((r) => r.addEventListener('scroll', () => { r.classList.toggle('moved', r.scrollLeft > 8); r.classList.toggle('done', r.scrollLeft > r.scrollWidth - r.clientWidth - 8); }, { passive: true }));
+$$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const s = b.querySelector('span');
+  try { await navigator.clipboard.writeText(b.dataset.copy); s.textContent = 'Copied'; } catch { s.textContent = 'Select and copy'; }
+  setTimeout(() => { s.textContent = 'Copy'; }, 1800);
+}));
+
+// Screenshots open full size.
+const big = $('#big'), shot = new Image(); big.querySelector('div').append(shot);
+$$('.reel img, .small .media img').forEach((i) => {
+  i.tabIndex = 0; i.setAttribute('role', 'button'); i.setAttribute('aria-label', `${i.alt}. Open full size`);
+  const open = () => { shot.src = i.src; shot.alt = $('#big-says').textContent = i.alt; big.showModal(); };
+  i.addEventListener('click', open); i.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+});
+big.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG' && !e.target.closest('form')) big.close(); });
+
+// Menu on small screens.
+const menu = $('#menu'), opener = $('#menu-open'), setMenu = (v) => { menu.classList.toggle('open', v); opener.setAttribute('aria-expanded', v); };
+opener.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+menu.addEventListener('click', () => setMenu(false));
+addEventListener('click', (e) => { if (!e.target.closest('.tools-bar')) setMenu(false); });
+
+// Mark where you are in the main menu and the project types.
+for (const links of [$$('#menu a'), $$('.jump a')]) {
+  const marks = links.map((a) => $(a.hash)), here = () => { const y = innerHeight * 0.45, at = marks.findLastIndex((m) => m.getBoundingClientRect().top < y); links.forEach((a, i) => (i === at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); };
+  addEventListener('scroll', here, { passive: true }); here();
 }
 
-/*==================== REMOVE MENU MOBILE ====================*/
-const navLink = document.querySelectorAll('.nav__link')
-
-function linkAction(){
-    const navMenu = document.getElementById('nav-menu')
-    // When we click on each nav__link, we remove the show-menu class
-    navMenu.classList.remove('show-menu')
+// The assistant. It downloads on first use, and everything typed stays in the browser.
+const ask = $('#ask'), log = $('#log'), next = $('#next'); let brain, from;
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+const chips = (list) => next.replaceChildren(...list.map((q) => { const b = el('button', '', q); b.type = 'button'; b.dataset.q = q; return b; }));
+const ASKS = { best: 'Best project?', signapay: 'What’s SNAP?', who: 'Who are you?', robocrash: 'The robot game?', closeline: 'What’s Closeline?', aiwork: 'How do you keep AI honest?', search: 'Built search?', security: 'Handled payments data?', education: 'Where’d you study?', backend: 'Backend?', tulaauth: 'What’s Tula Auth?', guildhall: 'What’s Guildhall?', devops: 'Cloud and deploys?', kklogics: 'The internship?', thisai: 'How do you work?', thissite: 'How’d you make this page?', threed: 'Do you do 3D?', vr: 'The VR study?', cider: 'The Quest 3 research?', healthml: 'Health data?', sentiment: 'Live chat project?', mushrooms: 'Mushrooms?', mirrormorph: 'MirrorMorph?', club: 'The AI club?', frontend: 'Frontend?', blackout: 'The card game?', contact: 'How do I reach you?', resume: 'Résumé?', available: 'Open to a chat?', experience: 'Work history?', location: 'Where are you?', hobbies: 'Outside work?' };
+function openAsk(focus) { if (ask.hidden) { from = document.activeElement; ask.hidden = false; if (!log.children.length) { log.append(el('div', 'a', 'Ask about my work, projects, research or background. I’ll show where each answer comes from and how sure I am.')); chips(['Best project?', 'How do you keep AI honest?', 'Where’d you study?']); } } if (focus) ask.querySelector('input').focus({ preventScroll: true }); }
+function closeAsk() { ask.hidden = true; from?.focus?.({ preventScroll: true }); }
+async function answer(q) {
+  q = q.trim(); if (!q) return;
+  openAsk(false); log.append(el('div', 'q', q)); const box = el('div', 'a', '…'); log.append(box); log.scrollTop = log.scrollHeight; scene?.scan();
+  try { brain ??= await loadAssistant(); } catch { box.textContent = 'I couldn’t load just now. Email me instead: tejas.pinjala@gmail.com'; return; }
+  const [a, b, c] = brain.rank(q), unsure = a.sure < 0.4, { say, from: source, to, next: more } = brain.says[a.topic];
+  const text = unsure ? 'I’m not sure what you mean. Did you want one of these?' : say, words = text.split(' ');
+  if (reduced) box.textContent = text; else { box.textContent = ''; box.ariaBusy = 'true'; for (let i = 0; i < words.length; i++) { box.append((i ? ' ' : '') + words[i]); log.scrollTop = log.scrollHeight; await new Promise((r) => setTimeout(r, 22)); } box.ariaBusy = 'false'; }
+  if (!unsure && to) {
+    const why = el('div', 'why'), sure = el('span', ''), m = el('i', 'meter'), go = el('a', '', `Take me to ${source}`); m.style.setProperty('--sure', `${a.sure * 100}%`); sure.append(m, `${Math.min(99, Math.round(a.sure * 100))}% sure`); go.href = to;
+    go.addEventListener('click', () => { if (innerWidth <= 860) ask.hidden = true; }); why.append(sure, go); box.append(why);
+  }
+  chips((unsure ? [a, b, c].map((t) => t.topic) : more).map((t) => ASKS[t]).filter(Boolean)); log.scrollTop = log.scrollHeight;
 }
-navLink.forEach(n => n.addEventListener('click', linkAction))
+$$('[data-ask-form]').forEach((f) => f.addEventListener('submit', (e) => { e.preventDefault(); const i = f.elements.q; answer(i.value); i.value = ''; if (!f.closest('.ask')) i.blur(); }));
+addEventListener('click', (e) => { const q = e.target.closest('[data-q]'); if (q) answer(q.dataset.q); });
+$('[data-ask]').addEventListener('click', () => (ask.hidden ? openAsk(true) : closeAsk())); $('#ask-close').addEventListener('click', closeAsk);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (menu.classList.contains('open')) { setMenu(false); opener.focus(); } else if (!ask.hidden) closeAsk(); } });
 
-/*==================== ACCORDION SKILLS ====================*/
-const skillsContent = document.getElementsByClassName('skills__content'),
-    skillsHeader = document.querySelectorAll('.skills__header')
+// Inside the network: loads when its section comes near.
+const net = $('#net'), probe = $('#probe'), cut = $('#cut');
+async function lab() {
+  try { brain ??= await loadAssistant(); } catch { $('#ai-up-close .lab').hidden = true; return; }
+  const c = net.getContext('2d'), label = (t) => ({ thisai: 'This assistant', aiwork: 'Reliable AI', offtopic: 'Not about me', robocrash: 'RoboCrash', kklogics: 'KK Logics', tulaauth: 'Tula Auth', vr: 'VR study', mirrormorph: 'MirrorMorph', workorders: 'Work Orders', healthml: 'Health research', thissite: 'This website', threed: '3D', signapay: 'SignaPay', cider: 'CIDER', devops: 'Cloud', best: 'Best project', hello: 'Hello', who: 'Who I am' })[t] ?? t[0].toUpperCase() + t.slice(1);
+  let view, w, h, seen = false, t0 = 0;
+  const draw = (now) => {
+    const small = w < 620, L = small ? 84 : 150, R = small ? w - 112 : w - 230, mid = (L + R) / 2, N = view.hidden.length, cols = small ? 2 : 4, peak = Math.max(...view.hidden, 1e-6), grown = reduced ? 1 : clamp((now - t0) / 700);
+    const unit = (j) => [mid + ((j % cols) - (cols - 1) / 2) * (small ? 17 : 26), 16 + Math.floor(j / cols) * (h - 32) / (Math.ceil(N / cols) - 1)], word = (i) => 24 + (i + 0.5) * (h - 48) / Math.max(1, view.words.length), answer_ = (i) => 34 + i * (h - 68) / 4;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const wire = (x1, y1, x2, y2, v, max, grow) => { const s = Math.abs(v) / max; if (s < 0.22 || grow <= 0) return; const mx = (x1 + x2) / 2; c.strokeStyle = v > 0 ? `rgb(255 184 92 / ${s * 0.6})` : `rgb(120 160 255 / ${s * 0.45})`; c.lineWidth = 0.6 + s * 1.5; c.setLineDash([900 * grow, 2000]); c.beginPath(); c.moveTo(x1, y1); c.bezierCurveTo(mx, y1, mx, y2, x2, y2); c.stroke(); c.setLineDash([]);
+      if (v > 0 && s > 0.6 && !reduced && !paused && grow >= 1) { const k = (now / 1400 + s * 7 + y2 * 0.01) % 1, a = 1 - k, q = [a ** 3, 3 * a * a * k, 3 * a * k * k, k ** 3]; c.fillStyle = 'rgb(255 214 150)'; c.beginPath(); c.arc(q[0] * x1 + (q[1] + q[2]) * mx + q[3] * x2, (q[0] + q[1]) * y1 + (q[2] + q[3]) * y2, 1.7, 0, 7); c.fill(); } };
+    const pushMax = Math.max(1e-6, ...view.words.flatMap((v) => v.push.map(Math.abs))), pullMax = Math.max(1e-6, ...view.out.flatMap((o) => o.pull.map(Math.abs)));
+    view.words.forEach((v, i) => v.push.forEach((s, j) => { const [x, y] = unit(j); wire(L, word(i), x, y, s, pushMax, grown * 2); }));
+    view.out.forEach((o, i) => o.pull.forEach((s, j) => { const [x, y] = unit(j); wire(x, y, R, answer_(i), s * (i ? 0.7 : 1), pullMax, grown * 2 - 1); }));
+    view.hidden.forEach((v, j) => { const [x, y] = unit(j), s = v / peak; c.fillStyle = `oklch(${0.36 + s * 0.52} ${0.04 + s * 0.11} ${s > 0.15 ? 70 : 262})`; c.beginPath(); c.arc(x, y, 3.2 + s * 3.4, 0, 7); c.fill(); });
+    const most = Math.max(0.02, ...view.words.map((v) => v.matters)); c.textBaseline = 'middle'; c.textAlign = 'right';
+    view.words.forEach((v, i) => { c.font = `${v.matters / most > 0.4 ? 700 : 500} ${small ? 14 : 17}px Archivo, sans-serif`; c.fillStyle = `oklch(${0.68 + 0.29 * v.matters / most} ${0.02 + 0.12 * v.matters / most} 70)`; c.fillText(v.word.length > 13 ? `${v.word.slice(0, 12)}…` : v.word, L - 8, word(i), L - 10); });
+    c.textAlign = 'left'; view.out.forEach((o, i) => { const y = answer_(i), bw = small ? 92 : 190; c.font = `${i ? 500 : 700} ${small ? 13.5 : 17}px Archivo, sans-serif`; c.fillStyle = i ? 'rgb(196 208 230)' : '#fff'; c.fillText(label(o.topic), R + 10, y - 8, bw); c.fillStyle = 'rgb(255 255 255 / .14)'; c.fillRect(R + 10, y + 6, bw - 34, 5); c.fillStyle = i ? 'rgb(120 160 255)' : 'rgb(255 184 92)'; c.fillRect(R + 10, y + 6, (bw - 34) * o.sure, 5); c.font = '600 12px Archivo, sans-serif'; c.fillStyle = 'rgb(196 208 230)'; c.fillText(`${Math.round(o.sure * 100)}%`, R + bw - 18, y + 9); });
+  };
+  const loop = (now) => { if (!seen) return; draw(now); if (!reduced && (!paused || now - t0 < 800)) requestAnimationFrame(loop); };
+  const dpr = Math.min(devicePixelRatio, 2), size = () => { w = net.clientWidth; h = net.clientHeight; net.width = w * dpr; net.height = h * dpr; if (view) draw(performance.now()); };
+  const think = () => { view = brain.look(probe.value); t0 = performance.now(); const key = view.words.toSorted((a, b) => b.matters - a.matters)[0], top = view.out[0]; net.setAttribute('aria-label', key ? `Best guess: ${label(top.topic)}, ${Math.round(top.sure * 100)}% sure. The word that mattered most was “${key.word}”.` : 'Waiting for a question'); if (seen && (reduced || paused)) requestAnimationFrame(loop); };
+  size(); think(); addEventListener('resize', size); let wait; probe.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(think, 180); });
+  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { t0 = performance.now(); requestAnimationFrame(loop); } }).observe(net);
+  motion.addEventListener('click', () => { if (seen) requestAnimationFrame(loop); });
 
-function toggleSkills(){
-    let itemClass = this.parentNode.className
-
-    for(i = 0; i < skillsContent.length; i++){
-        skillsContent[i].className = 'skills__content skills__close'
-    }
-    if(itemClass === 'skills__content skills__close'){
-        this.parentNode.className = 'skills__content skills__open'
-    }
+  // the exam: one mark per unseen question, placed by how sure it was
+  const { exam } = brain.meta, stack = {}, line = el('u', ''), dots = exam.toSorted((a, b) => a[0] - b[0]).map(([sure, ok]) => { const slot = Math.round(sure * 24), up = stack[slot] = (stack[slot] ?? -1) + 1, d = el('i', ok ? '' : 'no'); d.style.left = `${slot / 24 * 100}%`; d.style.bottom = `${5 + (up % 7) * 13}px`; if (up > 6) d.style.marginLeft = `${-5 - Math.floor(up / 7) * 13}px`; return { d, sure, ok }; });
+  $('#exam').append(line, ...dots.map((x) => x.d));
+  const judge = () => { const at = cut.value / 100, self = dots.filter((x) => x.sure >= at), wrong = self.filter((x) => !x.ok).length; line.style.left = `${at * 100}%`; dots.forEach((x) => x.d.classList.toggle('held', x.sure < at)); $('#cut-says').textContent = `Answers ${self.length} alone and gets ${wrong || 'none'} wrong. ${dots.length - self.length} go to a person.`; };
+  cut.addEventListener('input', judge); judge();
 }
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); lab(); } }, { rootMargin: '100% 0px' }).observe(net);
 
-skillsHeader.forEach((el) =>{
-    el.addEventListener('click', toggleSkills)
-})
+// The robot: loads when it is close, draws only while on screen.
+const mech = $('#mech'), shift = $('#shift'); let robot;
+const near = new IntersectionObserver(async ([e]) => {
+  if (!e.isIntersecting) return; near.disconnect();
+  try {
+    const { createRobot } = await import('./robot.js');
+    robot = await createRobot(mech, { still: () => paused, onmode: (tank) => { shift.textContent = tank ? 'Back to robot' : 'Transform'; } });
+    mech.parentElement.classList.add('on'); new IntersectionObserver(([v]) => robot.seen(v.isIntersecting)).observe(mech); shift.addEventListener('click', robot.shift); motion.addEventListener('click', robot.wake);
+  } catch (err) { shift.hidden = true; console.warn('Robot unavailable, showing its picture', err); }
+}, { rootMargin: '80% 0px' });
+near.observe(mech);
 
-/*==================== QUALIFICATION TABS ====================*/
-const tabs = document.querySelectorAll('[data-target'),
-    tabContents = document.querySelectorAll('[data-content]')
+// Dim the mountain while a section fills the middle of the screen.
+const reading = new Set(), middle = new IntersectionObserver((list) => { list.forEach((e) => (e.isIntersecting ? reading.add(e.target) : reading.delete(e.target))); root.classList.toggle('reading', reading.size > 0); }, { rootMargin: '-45% 0px -40%' });
+$$('.block').forEach((b) => middle.observe(b));
 
-tabs.forEach(tab =>{
-    tab.addEventListener('click', () =>{
-        const target = document.querySelector(tab.dataset.target)
-
-        tabContents.forEach(tabContent =>{
-            tabContent.classList.remove('qualification__active')
-        })
-        target.classList.add('qualification__active')
-
-        tabs.forEach(tab =>{
-            tab.classList.remove('qualification__active')
-        })
-        tab.classList.add('qualification__active')
-    })
-})
-
-/*==================== SERVICES MODAL ====================*/
-const modalViews = document.querySelectorAll('.services__modal'),
-    modalBtns = document.querySelectorAll('.services__button'),
-    modalCloses = document.querySelectorAll('.services__modal-close')
-
-let modal = function(modalClick){
-    modalViews[modalClick].classList.add('active-modal')
-}
-
-modalBtns.forEach((modalBtn, i) =>{
-    modalBtn.addEventListener('click', () =>{
-        modal(i)
-    })
-})
-
-modalCloses.forEach((modalClose) =>{
-    modalClose.addEventListener('click', () =>{
-        modalViews.forEach((modalView) =>{
-            modalView.classList.remove('active-modal')
-        })
-    })
-})
-
-/*==================== PORTFOLIO SWIPER  ====================*/
-let swiper = new Swiper(".portfolio__container", {
-    cssMode: true,
-    loop: true,
-
-    navigation: {
-      nextEl: ".swiper-button-next",
-      prevEl: ".swiper-button-prev",
-    },
-    pagination: {
-      el: ".swiper-pagination",
-      clickable: true,
-    },
-  });
-
-/*==================== TESTIMONIAL ====================*/
-
-
-/*==================== SCROLL SECTIONS ACTIVE LINK ====================*/
-const sections = document.querySelectorAll('section[id]')
-
-function scrollActive(){
-    const scrollY = window.pageYOffset
-
-    sections.forEach(current =>{
-        const sectionHeight = current.offsetHeight
-        const sectionTop = current.offsetTop - 50;
-        sectionId = current.getAttribute('id')
-
-        if(scrollY > sectionTop && scrollY <= sectionTop + sectionHeight){
-            document.querySelector('.nav__menu a[href*=' + sectionId + ']').classList.add('active-link')
-        }else{
-            document.querySelector('.nav__menu a[href*=' + sectionId + ']').classList.remove('active-link')
-        }
-    })
-}
-window.addEventListener('scroll', scrollActive)
-
-/*==================== CHANGE BACKGROUND HEADER ====================*/ 
-function scrollHeader(){
-    const nav = document.getElementById('header')
-    // When the scroll is greater than 200 viewport height, add the scroll-header class to the header tag
-    if(this.scrollY >= 80) nav.classList.add('scroll-header'); else nav.classList.remove('scroll-header')
-}
-window.addEventListener('scroll', scrollHeader)
-
-/*==================== SHOW SCROLL UP ====================*/ 
-function scrollUp(){
-    const scrollUp = document.getElementById('scroll-up');
-    // When the scroll is higher than 560 viewport height, add the show-scroll class to the a tag with the scroll-top class
-    if(this.scrollY >= 560) scrollUp.classList.add('show-scroll'); else scrollUp.classList.remove('show-scroll')
-}
-window.addEventListener('scroll', scrollUp)
-
-/*==================== DARK LIGHT THEME ====================*/ 
-const themeButton = document.getElementById('theme-button')
-const darkTheme = 'dark-theme'
-const iconTheme = 'uil-sun'
-
-// Previously selected topic (if user selected)
-const selectedTheme = localStorage.getItem('selected-theme')
-const selectedIcon = localStorage.getItem('selected-icon')
-
-// We obtain the current theme that the interface has by validating the dark-theme class
-const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light'
-const getCurrentIcon = () => themeButton.classList.contains(iconTheme) ? 'uil-moon' : 'uil-sun'
-
-// We validate if the user previously chose a topic
-if (selectedTheme) {
-  // If the validation is fulfilled, we ask what the issue was to know if we activated or deactivated the dark
-  document.body.classList[selectedTheme === 'dark' ? 'add' : 'remove'](darkTheme)
-  themeButton.classList[selectedIcon === 'uil-moon' ? 'add' : 'remove'](iconTheme)
-}
-
-// Activate / deactivate the theme manually with the button
-themeButton.addEventListener('click', () => {
-    // Add or remove the dark / icon theme
-    document.body.classList.toggle(darkTheme)
-    themeButton.classList.toggle(iconTheme)
-    // We save the theme and the current icon that the user chose
-    localStorage.setItem('selected-theme', getCurrentTheme())
-    localStorage.setItem('selected-icon', getCurrentIcon())
-})
-
+setPaused(paused); place();
+try {
+  await document.fonts.load('850 100px Archivo').catch(() => {});
+  const { createScene } = await import('./scene.js');
+  scene = await createScene($('#mountain'), { reduced, drawName });
+  scene.pause(paused); scene.jump(clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight)), scrollY);
+  root.classList.add('live'); if (scrollY < innerHeight) scene.scan(true);
+} catch (e) { root.classList.add('flat'); console.warn('3D unavailable, showing the plain page', e); }
