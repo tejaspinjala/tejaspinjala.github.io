@@ -63,6 +63,6 @@ def score(name, part):
     print(f'{name}: {good}/{n} right; confident on {sure}, of which {sure_good} right'); return [int(v) for v in (good, n, sure_good, sure)]
 score('seen while tuning', TEST); final = score('final, never tuned on', FINAL)
 samples = {q: [topics[run(q).argmax()], round(float(run(q).max()), 4)] for q in ("what's your GPA?", 'have you used Elasticsearch', 'do you snowboard', 'what project did u work on', 'how do I bake bread')}
-meta = json.dumps(dict(dim=DIM, hidden=HIDDEN, topics=topics, s1=float(s1), s2=float(s2), stop=sorted(STOP), short=SHORT, score=final, samples=samples, asked=len(base), exam=[[round(float(run(q).max()), 3), int(topics[run(q).argmax()] == t)] for t, qs in FINAL.items() for q in qs])).encode(); meta += b' ' * (-len(meta) % 4)
+meta = json.dumps(dict(dim=DIM, hidden=HIDDEN, topics=topics, s1=float(s1), s2=float(s2), stop=sorted(STOP), short=SHORT, score=final, samples=samples, asked=len(base))).encode(); meta += b' ' * (-len(meta) % 4)
 open(ROOT + '/assets/ask/model.dat', 'wb').write(struct.pack('<I', len(meta)) + meta + b1.astype('<f4').tobytes() + b2.astype('<f4').tobytes() + q1.tobytes() + q2.tobytes())
 print('KB', os.path.getsize(ROOT + '/assets/ask/model.dat') // 1024)

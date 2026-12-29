@@ -98,7 +98,7 @@ $('[data-ask]').addEventListener('click', () => (ask.hidden ? openAsk(true) : cl
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (menu.classList.contains('open')) { setMenu(false); opener.focus(); } else if (!ask.hidden) closeAsk(); } });
 
 // Inside the network: loads when its section comes near.
-const net = $('#net'), probe = $('#probe'), cut = $('#cut');
+const net = $('#net'), probe = $('#probe');
 async function lab() {
   try { brain ??= await loadAssistant(); } catch { $('#ai-up-close .lab').hidden = true; return; }
   const c = net.getContext('2d'), label = (t) => ({ thisai: 'This assistant', aiwork: 'Reliable AI', offtopic: 'Not about me', robocrash: 'RoboCrash', kklogics: 'KK Logics', tulaauth: 'Tula Auth', vr: 'VR study', mirrormorph: 'MirrorMorph', workorders: 'Work Orders', healthml: 'Health research', thissite: 'This website', threed: '3D', signapay: 'SignaPay', cider: 'CIDER', devops: 'Cloud', best: 'Best project', hello: 'Hello', who: 'Who I am' })[t] ?? t[0].toUpperCase() + t.slice(1);
@@ -123,12 +123,6 @@ async function lab() {
   size(); think(); addEventListener('resize', size); let wait; probe.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(think, 180); });
   new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { t0 = performance.now(); requestAnimationFrame(loop); } }).observe(net);
   motion.addEventListener('click', () => { if (seen) requestAnimationFrame(loop); });
-
-  // the exam: one mark per unseen question, placed by how sure it was
-  const { exam } = brain.meta, stack = {}, line = el('u', ''), dots = exam.toSorted((a, b) => a[0] - b[0]).map(([sure, ok]) => { const slot = Math.round(sure * 24), up = stack[slot] = (stack[slot] ?? -1) + 1, d = el('i', ok ? '' : 'no'); d.style.left = `${slot / 24 * 100}%`; d.style.bottom = `${5 + (up % 7) * 13}px`; if (up > 6) d.style.marginLeft = `${-5 - Math.floor(up / 7) * 13}px`; return { d, sure, ok }; });
-  $('#exam').append(line, ...dots.map((x) => x.d));
-  const judge = () => { const at = cut.value / 100, self = dots.filter((x) => x.sure >= at), wrong = self.filter((x) => !x.ok).length; line.style.left = `${at * 100}%`; dots.forEach((x) => x.d.classList.toggle('held', x.sure < at)); $('#cut-says').textContent = `Answers ${self.length} alone and gets ${wrong || 'none'} wrong. ${dots.length - self.length} go to a person.`; };
-  cut.addEventListener('input', judge); judge();
 }
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); lab(); } }, { rootMargin: '100% 0px' }).observe(net);
 
