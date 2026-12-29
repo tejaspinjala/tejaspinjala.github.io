@@ -96,7 +96,7 @@ figcaption { margin-top: 0.55rem; font-size: 0.93rem; line-height: 1.45; color: 
 .shots { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; mask: linear-gradient(90deg, #000 92%, transparent); }
 .shots.moved { mask: linear-gradient(90deg, transparent, #000 6% 94%, transparent); } .shots.done { mask: linear-gradient(90deg, transparent, #000 8%); }
 .shots img { flex: 0 0 92%; width: 92%; aspect-ratio: 16/10; object-fit: cover; object-position: top; scroll-snap-align: start; border-radius: var(--r); } .shots img:last-child { scroll-snap-align: end; }
-.shots img, .media img { cursor: zoom-in; } .about .media img, .photos img { cursor: default; }
+.shots img, .media img { cursor: zoom-in; } .about .media img { cursor: default; }
 .still img, .still video { aspect-ratio: 16/10; object-position: top; }
 .trio { display: grid; grid-template-columns: 1.74fr 1fr; gap: 10px; margin-top: 10px; } .trio .media:first-child video { aspect-ratio: 1280/736; } .trio .media:last-child video { height: 100%; }
 .phone { height: 27rem; } .phone video { height: 100%; object-fit: contain; }
@@ -124,7 +124,6 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
 #net { display: block; width: 100%; height: 27rem; }
 
 .about { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(1.5rem, 5vw, 5rem); align-items: end; } .about .media img { aspect-ratio: 4/5; }
-.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: clamp(2rem, 5vw, 4rem); } .photos img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: var(--r); }
 
 /* the lake */
 .end { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; min-height: 100svh; padding: 0 var(--edge) clamp(2rem, 7vh, 5rem); color: #fff; text-shadow: 0 0 18px rgb(6 12 34 / 0.8), 0 0 3px rgb(6 12 34 / 0.5); }
@@ -157,7 +156,6 @@ summary { min-height: 44px; font-size: 1.1rem; font-weight: 640; line-height: 44
   .ride { height: 350lvh; } .hero + .ride { height: 240lvh; } .ride.last { height: 190lvh; } .impact section { grid-template-columns: 1fr; }
   .item, .about, .under, .facts { grid-template-columns: minmax(0, 1fr); } .under { justify-items: start; } .w7, .w5, .w6, .w4, .w8, .wide > .shots, .wide > .text { grid-column: span 12; } .wide { row-gap: 1.2rem; }
   .trio { grid-template-columns: 1fr; } .trio .media:last-child video { height: auto; aspect-ratio: 720/600; } .stage { height: 23rem; }
-  .photos { display: flex; margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; mask: linear-gradient(90deg, transparent, #000 5% 92%, transparent); } .photos figure { flex: 0 0 74%; scroll-snap-align: center; }
   .index thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .index tr { display: grid; grid-template-columns: 1fr auto; padding: 0.7rem 0; border-top: 1px solid var(--rule); } .index tbody :is(td, th) { padding: 0; border: 0; } .index td:nth-child(1) { grid-area: 1/1; font-size: 0.92rem; } .index tbody th { grid-area: 2/1; } .index td:nth-child(3) { grid-area: 3/1; color: var(--soft); } .index td:last-child { grid-area: 1/2/4/3; align-self: center; padding-left: 1rem; } .index a { padding: 0.8rem 0; }
   .end { flex-direction: column; align-items: flex-start; justify-content: flex-end; } .qr { display: none; } /* they are already holding the phone */
   .ask { right: 0; bottom: 0; width: 100%; max-height: 72dvh; padding-bottom: max(14px, env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
